@@ -9,7 +9,9 @@ class FrozenExpeditionGame {
     this.pauseBtn = document.getElementById('pause-btn');
     this.resumeBtn = document.getElementById('resume-btn');
     this.restartBtn = document.getElementById('restart-btn');
+    this.nextLevelBtn = document.getElementById('next-level-btn');
     this.statusRestartBtn = document.getElementById('status-restart-btn');
+    this.restartGameBtn = document.getElementById('restart-game-btn');
 
     this.hud = document.getElementById('hud');
     this.healthPill = document.getElementById('health-pill');
@@ -150,6 +152,15 @@ class FrozenExpeditionGame {
     this.resumeBtn.addEventListener('click', () => this.resumeGame());
     this.restartBtn.addEventListener('click', () => this.restartLevel());
     this.statusRestartBtn.addEventListener('click', () => this.restartLevel());
+    if (this.nextLevelBtn) {
+      this.nextLevelBtn.addEventListener('click', () => this.advanceToNextLevel());
+    }
+    if (this.restartGameBtn) {
+      this.restartGameBtn.addEventListener('click', () => {
+        this.clearSave();
+        this.startExpedition(1);
+      });
+    }
 
     this.useFoodBtn.addEventListener('click', () => this.useResource(RESOURCE_TYPES.FOOD));
     this.useWoodBtn.addEventListener('click', () => this.useResource(RESOURCE_TYPES.WOOD));
@@ -234,6 +245,8 @@ class FrozenExpeditionGame {
     this.player.reset(this.levelData.spawn.x, this.levelData.spawn.y);
     this.cameraX = 0;
 
+    this.weatherType = this.levelData.weather || 'clear';
+    this.renderer.setWeather(this.weatherType);
     this.pauseScreen.classList.remove('active');
     this.statusScreen.classList.remove('active');
     this.levelIndicator.textContent = `Level ${this.levelData.id} / 10 — ${this.levelData.name}`;
@@ -271,11 +284,31 @@ class FrozenExpeditionGame {
     this.state = GAME_STATE.PLAYING;
   }
 
-  showStatusModal(badge, title, message) {
+  advanceToNextLevel() {
+    if (document.activeElement) document.activeElement.blur();
+    if (this.levels.hasNextLevel()) {
+      const nextNum = this.levels.currentLevel.id + 1;
+      this.loadLevel(nextNum, false);
+      this.saveProgress();
+      this.state = GAME_STATE.PLAYING;
+    }
+  }
+
+  showStatusModal(badge, title, message, mode = 'gameover') {
     this.state = GAME_STATE.PAUSED;
     this.statusBadge.textContent = badge;
     this.statusTitle.textContent = title;
     this.statusMessage.textContent = message;
+
+    if (this.nextLevelBtn) {
+      this.nextLevelBtn.classList.toggle('hidden', mode !== 'level_complete');
+    }
+    if (this.statusRestartBtn) {
+      this.statusRestartBtn.classList.toggle('hidden', mode === 'victory');
+    }
+    if (this.restartGameBtn) {
+      this.restartGameBtn.classList.toggle('hidden', mode !== 'victory');
+    }
     this.statusScreen.classList.add('active');
   }
 
@@ -533,6 +566,31 @@ class FrozenExpeditionGame {
         }
       }
 
+      // Update & check avalanche boulders
+      if (this.levelData.avalanches) {
+        for (const av of this.levelData.avalanches) {
+          if (!av.triggered && this.player.x >= av.triggerX) {
+            av.triggered = true;
+            av.active = true;
+          }
+          if (av.active) {
+            av.x += av.vx * dt;
+            av.rotation -= (Math.abs(av.vx) * dt) / (av.width / 2);
+            if (av.x < av.spawnX - 750) {
+              av.x = av.spawnX;
+              av.triggered = false;
+              av.active = false;
+            }
+            if (this.player.invulnTimer <= 0 && this.physics.checkAABB(this.player, av)) {
+              this.survival.health = Math.max(0, this.survival.health - av.damage);
+              this.player.triggerHurt(1.2);
+              this.player.vy = -300;
+              this.audio.playHurt();
+            }
+          }
+        }
+      }
+
       // Check goal beacon
       if (this.physics.checkAABB(this.player, this.levelData.goal)) {
         this.totalCrystals += this.crystalsCollected;
@@ -542,19 +600,16 @@ class FrozenExpeditionGame {
           this.showStatusModal(
             `LEVEL ${this.levelData.id} COMPLETE`,
             `NEXT: ${nextMeta.name.toUpperCase()}`,
-            `"${nextMeta.journal}"`
+            `"${nextMeta.journal}"`,
+            'level_complete'
           );
-          this.transitionTimer = setTimeout(() => {
-            this.loadLevel(nextNum, false);
-            this.saveProgress();
-            this.state = GAME_STATE.PLAYING;
-          }, 2200);
         } else {
           this.achievements.unlock('summit_victor');
           this.showStatusModal(
             'EXPEDITION COMPLETE',
             'SUMMIT CONQUERED',
-            `You conquered all 10 levels and reached the Summit of the Aurora with ${this.totalCrystals} total ice crystals!`
+            `You conquered all 10 levels and reached the Summit of the Aurora with ${this.totalCrystals} total ice crystals!`,
+            'victory'
           );
         }
       }

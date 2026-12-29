@@ -157,13 +157,22 @@ class ArcticRenderer {
   render(cameraX = 0, player = null, levelData = null, enemies = null) {
     const { ctx, width, height } = this;
     const t = this.time || 0;
+    const theme = (levelData && levelData.theme) || {
+      skyTop: '#040c18',
+      skyMid: '#0b2239',
+      skyLow: '#173f5f',
+      skyBottom: '#295b7a',
+      farMtn: '#13314c',
+      midMtn: '#1a4263',
+      aurora: 'rgba(64, 235, 195, 0.14)',
+    };
 
-    // 1. Arctic twilight sky
+    // 1. Arctic twilight sky (unique per level)
     const sky = ctx.createLinearGradient(0, 0, 0, height);
-    sky.addColorStop(0, '#040c18');
-    sky.addColorStop(0.45, '#0b2239');
-    sky.addColorStop(0.78, '#173f5f');
-    sky.addColorStop(1, '#295b7a');
+    sky.addColorStop(0, theme.skyTop);
+    sky.addColorStop(0.45, theme.skyMid);
+    sky.addColorStop(0.78, theme.skyLow);
+    sky.addColorStop(1, theme.skyBottom);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, width, height);
 
@@ -177,12 +186,12 @@ class ArcticRenderer {
     }
 
     // 3. Aurora Borealis ribbon
-    this.drawAurora(t);
+    this.drawAurora(t, theme.aurora);
 
     // 4. Distant & Midground Mountains (multi-layer parallax)
-    this.drawMountainLayer(this.farMountains, '#13314c', '#c8e4f8', cameraX * 0.1);
+    this.drawMountainLayer(this.farMountains, theme.farMtn, '#c8e4f8', cameraX * 0.1);
     this.drawAtmosphericFog(height * 0.56, height * 0.16, 0.18);
-    this.drawMountainLayer(this.midMountains, '#1a4263', '#e2f2ff', cameraX * 0.24);
+    this.drawMountainLayer(this.midMountains, theme.midMtn, '#e2f2ff', cameraX * 0.24);
 
     // 5. Pine Forests (2 parallax layers)
     const groundY = height * 0.78;
@@ -205,6 +214,9 @@ class ArcticRenderer {
       }
       if (levelData.rocks) {
         this.drawRocks(levelData.rocks, cameraX);
+      }
+      if (levelData.avalanches) {
+        this.drawAvalanches(levelData.avalanches, cameraX);
       }
       if (levelData.hazards) {
         this.drawHazards(levelData.hazards, cameraX);
@@ -552,6 +564,30 @@ class ArcticRenderer {
     }
   }
 
+  drawAvalanches(avalanches, cameraX) {
+    const { ctx } = this;
+    for (const av of avalanches) {
+      if (!av.active) continue;
+      const sx = av.x - cameraX;
+      if (sx + av.width < -50 || sx > this.width + 50) continue;
+
+      const r = av.width / 2;
+      ctx.save();
+      ctx.translate(sx + r, av.y + r);
+      ctx.rotate(av.rotation || 0);
+      ctx.fillStyle = '#eef8ff';
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#9ac6e6';
+      ctx.beginPath();
+      ctx.arc(-r * 0.3, -r * 0.2, r * 0.32, 0, Math.PI * 2);
+      ctx.arc(r * 0.25, r * 0.25, r * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   drawHazards(hazards, cameraX) {
     const { ctx } = this;
     for (const h of hazards) {
@@ -729,12 +765,12 @@ class ArcticRenderer {
     ctx.fill();
   }
 
-  drawAurora(t) {
+  drawAurora(t, auroraColor = 'rgba(64, 235, 195, 0.14)') {
     const { ctx, width, height } = this;
     ctx.save();
     const grad = ctx.createLinearGradient(0, height * 0.08, width, height * 0.36);
     grad.addColorStop(0, 'rgba(64, 235, 195, 0)');
-    grad.addColorStop(0.35, 'rgba(64, 235, 195, 0.14)');
+    grad.addColorStop(0.35, auroraColor);
     grad.addColorStop(0.65, 'rgba(110, 190, 255, 0.12)');
     grad.addColorStop(1, 'rgba(64, 235, 195, 0)');
 
