@@ -49,6 +49,7 @@ class FrozenExpeditionGame {
     this.inventory = new InventorySystem();
     this.weapons = new WeaponSystem();
     this.audio = new AudioManager();
+    this.achievements = new AchievementSystem();
     this.levels = new LevelManager();
     this.enemies = new EnemyManager();
     this.player = new ArcticExplorer(100, 200);
@@ -65,8 +66,34 @@ class FrozenExpeditionGame {
     this.elapsedTime = 0;
 
     this.bindUI();
+    this.achievements.onUnlock = (def) => this.showAchievementToast(def);
     this.refreshContinueButton();
     this.startLoop();
+  }
+
+  showAchievementToast(def) {
+    const toast = document.getElementById('achievement-toast');
+    if (!toast) return;
+    toast.textContent = `🏆 ${def.title} — ${def.desc}`;
+    toast.classList.remove('hidden');
+    setTimeout(() => toast.classList.add('hidden'), 3200);
+  }
+
+  openAchievements() {
+    const screen = document.getElementById('achievements-screen');
+    const list = document.getElementById('achievements-list');
+    if (!screen || !list) return;
+    list.innerHTML = this.achievements
+      .getAll()
+      .map(
+        (a) =>
+          `<div class="ach-item ${a.unlocked ? 'unlocked' : ''}">
+            <div class="ach-title">${a.unlocked ? '✓ ' : '🔒 '}${a.title} (${a.category})</div>
+            <div class="ach-desc">${a.desc}</div>
+          </div>`
+      )
+      .join('');
+    screen.classList.add('active');
   }
 
   refreshContinueButton() {
@@ -142,11 +169,21 @@ class FrozenExpeditionGame {
         muteBtn.textContent = muted ? 'Unmute Audio' : 'Mute Audio';
       });
     }
+
+    const achBtn = document.getElementById('achievements-btn');
+    const closeAchBtn = document.getElementById('close-ach-btn');
+    if (achBtn) achBtn.addEventListener('click', () => this.openAchievements());
+    if (closeAchBtn) {
+      closeAchBtn.addEventListener('click', () => {
+        document.getElementById('achievements-screen')?.classList.remove('active');
+      });
+    }
   }
 
   craftItem(recipeId) {
     if (this.state !== GAME_STATE.PLAYING) return;
     if (this.inventory.craft(recipeId, this.survival)) {
+      this.achievements.unlock('first_craft');
       this.updateHUD();
     }
   }
@@ -460,6 +497,7 @@ class FrozenExpeditionGame {
         if (this.physics.checkAABB(this.player, crystalBox)) {
           c.collected = true;
           this.crystalsCollected += 1;
+          this.achievements.unlock('first_crystal');
           this.audio.playCollect();
         }
       }
@@ -476,6 +514,7 @@ class FrozenExpeditionGame {
             this.survival.restoreHealth(20);
             this.survival.restoreWarmth(20);
             this.weapons.upgradeActive();
+            this.achievements.unlock('artifact_hunter');
             if (this.interactionPrompt) {
               this.interactionPrompt.textContent = `★ Discovered ${a.name}! Weapon Upgraded!`;
               this.interactionPrompt.classList.remove('hidden');
@@ -511,6 +550,7 @@ class FrozenExpeditionGame {
             this.state = GAME_STATE.PLAYING;
           }, 2200);
         } else {
+          this.achievements.unlock('summit_victor');
           this.showStatusModal(
             'EXPEDITION COMPLETE',
             'SUMMIT CONQUERED',
@@ -549,6 +589,7 @@ class FrozenExpeditionGame {
                 this.inventory.removeItem(RESOURCE_TYPES.WOOD, s.woodCost);
                 s.built = true;
                 this.survival.nearHeatSource = true;
+                this.achievements.unlock('first_shelter');
               }
             } else {
               promptText = `Need ${s.woodCost} Wood to light shelter`;
