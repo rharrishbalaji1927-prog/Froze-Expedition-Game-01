@@ -1,6 +1,4 @@
-import { PHYSICS } from '../config.js';
-
-export class PhysicsSystem {
+class PhysicsSystem {
   applyGravity(entity, dt) {
     entity.vy = Math.min(entity.vy + PHYSICS.GRAVITY * dt, PHYSICS.MAX_FALL_SPEED);
   }

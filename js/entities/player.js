@@ -1,11 +1,11 @@
-export const PLAYER_STATE = {
+const PLAYER_STATE = {
   IDLE: 'idle',
   RUNNING: 'running',
   JUMPING: 'jumping',
   FALLING: 'falling',
 };
 
-export class ArcticExplorer {
+class ArcticExplorer {
   constructor(x = 120, y = 200) {
     this.x = x;
     this.y = y;

@@ -1,10 +1,10 @@
-export const GAME_STATE = {
+const GAME_STATE = {
   TITLE: 'TITLE',
   PLAYING: 'PLAYING',
   PAUSED: 'PAUSED',
 };
 
-export const PHYSICS = {
+const PHYSICS = {
   GRAVITY: 1650,
   MAX_FALL_SPEED: 920,
   GROUND_FRICTION: 0.84,
@@ -12,7 +12,7 @@ export const PHYSICS = {
   AIR_DRAG: 0.94,
 };
 
-export const SURVIVAL_DEFAULTS = {
+const SURVIVAL_DEFAULTS = {
   MAX_HEALTH: 100,
   MAX_HUNGER: 100,
   MAX_WARMTH: 100,
@@ -23,6 +23,6 @@ export const SURVIVAL_DEFAULTS = {
   CRITICAL_THRESHOLD: 25,
 };
 
-export const INVENTORY_DEFAULTS = {
+const INVENTORY_DEFAULTS = {
   MAX_SLOTS: 8,
 };

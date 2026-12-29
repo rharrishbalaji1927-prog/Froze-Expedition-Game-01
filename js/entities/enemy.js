@@ -1,10 +1,10 @@
-export const ENEMY_TYPES = {
+const ENEMY_TYPES = {
   ARCTIC_WOLF: 'arctic_wolf',
   POLAR_BEAR: 'polar_bear',
   FROST_WISP: 'frost_wisp',
 };
 
-export class Enemy {
+class Enemy {
   constructor({ type = ENEMY_TYPES.ARCTIC_WOLF, x = 0, y = 0, patrolRange = 160 }) {
     this.type = type;
     this.x = x;
@@ -31,7 +31,7 @@ export class Enemy {
   }
 }
 
-export class EnemyManager {
+class EnemyManager {
   constructor() {
     this.enemies = [];
   }

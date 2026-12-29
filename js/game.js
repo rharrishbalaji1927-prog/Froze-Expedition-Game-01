@@ -1,13 +1,3 @@
-import { GAME_STATE, SURVIVAL_DEFAULTS } from './config.js';
-import { InputManager } from './input.js';
-import { ArcticRenderer } from './renderer.js';
-import { ArcticExplorer } from './entities/player.js';
-import { EnemyManager } from './entities/enemy.js';
-import { PhysicsSystem } from './systems/physics.js';
-import { SurvivalSystem } from './systems/survival.js';
-import { InventorySystem, RESOURCE_TYPES } from './systems/inventory.js';
-import { LevelManager, buildLevel1 } from './levels/levels.js';
-
 class FrozenExpeditionGame {
   constructor() {
     this.canvas = document.getElementById('game-canvas');
@@ -54,6 +44,8 @@ class FrozenExpeditionGame {
 
     this.levelData = null;
     this.crystalsCollected = 0;
+    this.totalCrystals = 0;
+    this.transitionTimer = null;
     this.cameraX = 0;
     this.lastTimestamp = 0;
     this.elapsedTime = 0;
@@ -84,23 +76,32 @@ class FrozenExpeditionGame {
   startExpedition() {
     this.titleScreen.classList.remove('active');
     this.hud.classList.remove('hidden');
-    this.loadLevel1();
+    this.totalCrystals = 0;
+    this.loadLevel(1, true);
     this.state = GAME_STATE.PLAYING;
   }
 
-  loadLevel1() {
+  loadLevel(levelNumber, resetSurvival = false) {
+    if (this.transitionTimer) {
+      clearTimeout(this.transitionTimer);
+      this.transitionTimer = null;
+    }
     const groundY = this.renderer.height * 0.78;
-    this.levelData = buildLevel1(groundY);
-    this.levels.setLevel(1);
-    this.survival.reset();
-    this.inventory.clear();
+    this.levels.setLevel(levelNumber);
+    this.levelData = buildLevel(levelNumber, groundY);
+
+    if (resetSurvival) {
+      this.survival.reset();
+      this.inventory.clear();
+    }
+
     this.crystalsCollected = 0;
     this.player.reset(this.levelData.spawn.x, this.levelData.spawn.y);
     this.cameraX = 0;
 
     this.pauseScreen.classList.remove('active');
     this.statusScreen.classList.remove('active');
-    this.levelIndicator.textContent = `Level ${this.levelData.id} — ${this.levelData.name}`;
+    this.levelIndicator.textContent = `Level ${this.levelData.id} / 10 — ${this.levelData.name}`;
     this.updateHUD();
   }
 
@@ -121,7 +122,12 @@ class FrozenExpeditionGame {
   }
 
   restartLevel() {
-    this.loadLevel1();
+    if (this.statusTitle.textContent === 'SUMMIT CONQUERED') {
+      this.totalCrystals = 0;
+      this.loadLevel(1, true);
+    } else {
+      this.loadLevel(this.levels.currentLevel.id, true);
+    }
     this.state = GAME_STATE.PLAYING;
   }
 
@@ -201,11 +207,25 @@ class FrozenExpeditionGame {
 
       // Check goal beacon
       if (this.physics.checkAABB(this.player, this.levelData.goal)) {
-        this.showStatusModal(
-          'LEVEL 1 COMPLETE',
-          'BEACON REACHED',
-          `You crossed Frostbite Trail and collected ${this.crystalsCollected} / ${this.levelData.crystals.length} ice crystals!`
-        );
+        this.totalCrystals += this.crystalsCollected;
+        if (this.levels.hasNextLevel()) {
+          const nextNum = this.levels.currentLevel.id + 1;
+          this.showStatusModal(
+            `LEVEL ${this.levelData.id} COMPLETE`,
+            'BEACON REACHED',
+            `Advancing to Level ${nextNum}: ${LEVELS[nextNum - 1].name}...`
+          );
+          this.transitionTimer = setTimeout(() => {
+            this.loadLevel(nextNum, false);
+            this.state = GAME_STATE.PLAYING;
+          }, 1600);
+        } else {
+          this.showStatusModal(
+            'EXPEDITION COMPLETE',
+            'SUMMIT CONQUERED',
+            `You conquered all 10 levels and reached the Summit of the Aurora with ${this.totalCrystals} total ice crystals!`
+          );
+        }
       }
 
       // Check fall into abyss

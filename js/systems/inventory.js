@@ -1,12 +1,10 @@
-import { INVENTORY_DEFAULTS } from '../config.js';
-
-export const RESOURCE_TYPES = {
+const RESOURCE_TYPES = {
   FOOD: 'food',
   WOOD: 'wood',
   MEDKIT: 'medkit',
 };
 
-export class InventorySystem {
+class InventorySystem {
   constructor(maxSlots = INVENTORY_DEFAULTS.MAX_SLOTS) {
     this.maxSlots = maxSlots;
     this.items = new Map();

@@ -1,41 +1,117 @@
-export const LEVELS = [
-  { id: 1, name: 'Frostbite Trail', biome: 'Pine Foothills', chill: 1.0 },
-  { id: 2, name: 'Frozen Creek', biome: 'Glacial Valley', chill: 1.15 },
-  { id: 3, name: 'Whispering Pines', biome: 'Taiga Woods', chill: 1.25 },
-  { id: 4, name: 'Shattered Iceberg', biome: 'Coastal Shelf', chill: 1.4 },
-  { id: 5, name: 'Howling Ridge', biome: 'Windy Pass', chill: 1.55 },
-  { id: 6, name: 'Crystal Cavern', biome: 'Ice Caves', chill: 1.35 },
-  { id: 7, name: 'Blizzard Basin', biome: 'Whiteout Tundra', chill: 1.8 },
-  { id: 8, name: 'Wolfpack Gorge', biome: 'Obsidian Crags', chill: 1.9 },
-  { id: 9, name: 'Glacier Spire', biome: 'High Altitude', chill: 2.1 },
-  { id: 10, name: 'Summit of the Aurora', biome: 'Northern Peak', chill: 2.3 },
+const LEVELS = [
+  { id: 1, name: 'Frostbite Trail', biome: 'Pine Foothills', chill: 1.0, objective: 'Cross the foothills to the northern beacon.' },
+  { id: 2, name: 'Frozen Creek', biome: 'Glacial Valley', chill: 1.15, objective: 'Leap across the fractured creek beds.' },
+  { id: 3, name: 'Whispering Pines', biome: 'Taiga Woods', chill: 1.25, objective: 'Navigate the snow-laden taiga ledges.' },
+  { id: 4, name: 'Shattered Iceberg', biome: 'Coastal Shelf', chill: 1.4, objective: 'Traverse the drifting ice shelves.' },
+  { id: 5, name: 'Howling Ridge', biome: 'Windy Pass', chill: 1.55, objective: 'Endure the biting ridge winds.' },
+  { id: 6, name: 'Crystal Cavern', biome: 'Ice Caves', chill: 1.35, objective: 'Climb the crystalline ice steps.' },
+  { id: 7, name: 'Blizzard Basin', biome: 'Whiteout Tundra', chill: 1.8, objective: 'Push through the whiteout basin.' },
+  { id: 8, name: 'Wolfpack Gorge', biome: 'Obsidian Crags', chill: 1.9, objective: 'Scale the steep gorge walls.' },
+  { id: 9, name: 'Glacier Spire', biome: 'High Altitude', chill: 2.1, objective: 'Ascend the frozen spire.' },
+  { id: 10, name: 'Summit of the Aurora', biome: 'Northern Peak', chill: 2.3, objective: 'Reach the final Aurora Beacon!' },
 ];
 
-export function buildLevel1(groundY) {
+function buildLevel(levelNumber, groundY) {
+  const meta = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, levelNumber - 1))];
+  if (meta.id === 1) {
+    return buildLevel1(groundY, meta);
+  }
+
+  const difficulty = meta.id;
+  const levelWidth = 3000 + difficulty * 180;
+  const solids = [{ x: 0, y: groundY, width: 520, height: 260, type: 'ground' }];
+  const crystals = [];
+  const resources = [];
+
+  let cursorX = 520;
+  let step = 0;
+
+  while (cursorX < levelWidth - 650) {
+    step += 1;
+    const gapWidth = Math.min(200, 120 + difficulty * 7 + (step % 2) * 20);
+    cursorX += gapWidth;
+
+    const segWidth = Math.max(320, 540 - difficulty * 16 + (step % 3) * 40);
+    solids.push({ x: cursorX, y: groundY, width: segWidth, height: 260, type: 'ground' });
+
+    // Elevated platform
+    const platY = groundY - (85 + ((step + difficulty) % 3) * 35);
+    solids.push({
+      x: cursorX + 70,
+      y: platY,
+      width: Math.max(105, 165 - difficulty * 5),
+      height: 24,
+      type: 'platform',
+    });
+
+    // Crystal above platform
+    crystals.push({ x: cursorX + 125, y: platY - 42, collected: false });
+
+    // Occasional ice wall obstacle on higher levels
+    if (step % 2 === 0) {
+      const wallH = Math.min(95, 55 + difficulty * 4);
+      solids.push({
+        x: cursorX + segWidth * 0.62,
+        y: groundY - wallH,
+        width: 48,
+        height: wallH,
+        type: 'wall',
+      });
+    }
+
+    // Survival resource every 2nd segment
+    if (step % 2 === 1) {
+      const types = ['food', 'wood', 'medkit'];
+      const resType = types[(step + difficulty) % types.length];
+      resources.push({ x: cursorX + segWidth * 0.45, y: groundY - 26, type: resType, collected: false });
+    }
+
+    cursorX += segWidth;
+  }
+
+  // Final stretch
+  cursorX += 140;
+  solids.push({ x: cursorX, y: groundY, width: levelWidth - cursorX, height: 260, type: 'ground' });
+  crystals.push({ x: levelWidth - 260, y: groundY - 46, collected: false });
+
+  const goal = {
+    x: levelWidth - 140,
+    y: groundY - 92,
+    width: 44,
+    height: 92,
+  };
+
+  return {
+    id: meta.id,
+    name: meta.name,
+    biome: meta.biome,
+    objective: meta.objective,
+    chill: meta.chill,
+    width: levelWidth,
+    spawn: { x: 100, y: groundY - 60 },
+    solids,
+    crystals,
+    resources,
+    goal,
+  };
+}
+
+function buildLevel1(groundY, meta = LEVELS[0]) {
   const levelWidth = 3200;
 
-  // Ground segments (leaving gaps to jump over) + elevated platforms + ice walls
   const solids = [
-    // Starting ground
     { x: 0, y: groundY, width: 620, height: 260, type: 'ground' },
-    // Gap 1: 620 -> 760 (140px)
     { x: 760, y: groundY, width: 520, height: 260, type: 'ground' },
-    // Elevated ice platforms over/after segment 2
     { x: 920, y: groundY - 95, width: 150, height: 24, type: 'platform' },
     { x: 1120, y: groundY - 165, width: 160, height: 24, type: 'platform' },
-    // Gap 2: 1280 -> 1460 (180px)
     { x: 1460, y: groundY, width: 680, height: 260, type: 'ground' },
-    // Ice wall / step-up obstacle
     { x: 1740, y: groundY - 75, width: 54, height: 75, type: 'wall' },
     { x: 1920, y: groundY - 115, width: 140, height: 24, type: 'platform' },
-    // Gap 3: 2140 -> 2320 (180px) with mid-air stepping platform
     { x: 2175, y: groundY - 70, width: 110, height: 24, type: 'platform' },
-    // Final stretch to beacon
     { x: 2320, y: groundY, width: 880, height: 260, type: 'ground' },
     { x: 2560, y: groundY - 105, width: 160, height: 24, type: 'platform' },
   ];
 
-  // Collectible ice crystals
   const crystals = [
     { x: 320, y: groundY - 46, collected: false },
     { x: 460, y: groundY - 46, collected: false },
@@ -51,7 +127,6 @@ export function buildLevel1(groundY) {
     { x: 2840, y: groundY - 46, collected: false },
   ];
 
-  // Collectible survival resources (food, wood, medkit)
   const resources = [
     { x: 390, y: groundY - 26, type: 'food', collected: false },
     { x: 840, y: groundY - 26, type: 'wood', collected: false },
@@ -70,8 +145,11 @@ export function buildLevel1(groundY) {
   };
 
   return {
-    id: 1,
-    name: 'Frostbite Trail',
+    id: meta.id,
+    name: meta.name,
+    biome: meta.biome,
+    objective: meta.objective,
+    chill: meta.chill,
     width: levelWidth,
     spawn: { x: 100, y: groundY - 60 },
     solids,
@@ -81,7 +159,7 @@ export function buildLevel1(groundY) {
   };
 }
 
-export class LevelManager {
+class LevelManager {
   constructor() {
     this.currentIndex = 0;
   }
@@ -96,8 +174,12 @@ export class LevelManager {
     return this.currentLevel;
   }
 
+  hasNextLevel() {
+    return this.currentIndex < LEVELS.length - 1;
+  }
+
   nextLevel() {
-    if (this.currentIndex < LEVELS.length - 1) {
+    if (this.hasNextLevel()) {
       this.currentIndex += 1;
     }
     return this.currentLevel;

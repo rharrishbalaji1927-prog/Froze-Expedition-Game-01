@@ -1,6 +1,4 @@
-import { SURVIVAL_DEFAULTS } from '../config.js';
-
-export class SurvivalSystem {
+class SurvivalSystem {
   constructor() {
     this.maxHealth = SURVIVAL_DEFAULTS.MAX_HEALTH;
     this.maxHunger = SURVIVAL_DEFAULTS.MAX_HUNGER;
