@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Frozen Expedition — Arctic Survival Adventure</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas" aria-label="Frozen Expedition Game Canvas"></canvas>
+
+    <!-- Title Screen Overlay -->
+    <div id="title-screen" class="overlay active" role="dialog" aria-labelledby="game-title">
+      <div class="title-card">
+        <div class="badge">PHASE 01 • ARCTIC SURVIVAL</div>
+        <h1 id="game-title">FROZEN<br /><span>EXPEDITION</span></h1>
+        <p class="subtitle">
+          Brave the endless frost. Guide the arctic fox across ten treacherous
+          peaks, manage your warmth, and survive the northern wilds.
+        </p>
+
+        <div class="title-actions">
+          <button id="start-btn" class="btn-primary" type="button">
+            Begin Expedition
+          </button>
+        </div>
+
+        <div class="controls-hint">
+          <span><strong>A / D</strong> or <strong>Arrows</strong> Move</span>
+          <span><strong>Space</strong> Jump</span>
+          <span><strong>E</strong> Interact</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Minimal HUD (visible when expedition starts) -->
+    <div id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-left">
+        <div class="stat-pill">
+          <span class="stat-label">WARMTH</span>
+          <div class="stat-bar"><div id="warmth-fill" class="stat-fill warmth" style="width: 100%"></div></div>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">STAMINA</span>
+          <div class="stat-bar"><div id="stamina-fill" class="stat-fill stamina" style="width: 100%"></div></div>
+        </div>
+      </div>
+      <div class="hud-right">
+        <div id="level-indicator" class="level-pill">Level 1 — Frostbite Trail</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

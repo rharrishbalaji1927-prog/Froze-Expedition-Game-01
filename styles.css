@@ -1,0 +1,229 @@
+:root {
+  --bg-deep: #071320;
+  --bg-mid: #0e2439;
+  --ice-white: #eef7ff;
+  --frost-blue: #8bd3ff;
+  --aurora-teal: #5ef2c8;
+  --amber-warmth: #ff9f43;
+  --panel-bg: rgba(8, 22, 38, 0.72);
+  --panel-border: rgba(150, 215, 255, 0.25);
+  --text-muted: #a6c4db;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-deep);
+  color: var(--ice-white);
+  font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  user-select: none;
+}
+
+#game-container {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Title Screen Overlay */
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: radial-gradient(circle at 50% 35%, rgba(12, 36, 60, 0.35), rgba(4, 12, 22, 0.72));
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+
+.overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.title-card {
+  max-width: 520px;
+  width: 100%;
+  padding: 2.5rem 2.25rem;
+  border-radius: 20px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  text-align: center;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.35rem 0.85rem;
+  margin-bottom: 1rem;
+  border-radius: 999px;
+  background: rgba(94, 242, 200, 0.12);
+  border: 1px solid rgba(94, 242, 200, 0.35);
+  color: var(--aurora-teal);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+#game-title {
+  font-size: clamp(2.4rem, 5vw, 3.4rem);
+  line-height: 1.02;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--ice-white);
+  text-shadow: 0 4px 24px rgba(139, 211, 255, 0.35);
+}
+
+#game-title span {
+  color: var(--frost-blue);
+  font-weight: 700;
+}
+
+.subtitle {
+  margin: 1.15rem auto 1.85rem;
+  max-width: 40ch;
+  font-size: 0.98rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.title-actions {
+  display: flex;
+  justify-content: center;
+}
+
+.btn-primary {
+  appearance: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.95rem 2.4rem;
+  border-radius: 12px;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #051320;
+  background: linear-gradient(135deg, var(--ice-white) 0%, var(--frost-blue) 55%, var(--aurora-teal) 100%);
+  box-shadow: 0 10px 28px rgba(94, 242, 200, 0.28);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px rgba(94, 242, 200, 0.42);
+  filter: brightness(1.05);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
+
+.controls-hint {
+  margin-top: 1.75rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid rgba(150, 215, 255, 0.14);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.85rem 1.35rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.controls-hint strong {
+  color: var(--ice-white);
+}
+
+/* HUD */
+.hud {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  right: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.hud.hidden {
+  opacity: 0;
+}
+
+.hud-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.stat-pill,
+.level-pill {
+  padding: 0.5rem 0.85rem;
+  border-radius: 10px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  backdrop-filter: blur(6px);
+}
+
+.stat-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 190px;
+}
+
+.stat-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  width: 58px;
+}
+
+.stat-bar {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.stat-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+
+.stat-fill.warmth {
+  background: linear-gradient(90deg, #ff6b4a, var(--amber-warmth));
+}
+
+.stat-fill.stamina {
+  background: linear-gradient(90deg, var(--frost-blue), var(--aurora-teal));
+}
+
+.level-pill {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ice-white);
+}
