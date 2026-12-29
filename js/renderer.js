@@ -129,7 +129,7 @@ class ArcticRenderer {
     this.time = time;
   }
 
-  render(cameraX = 0, player = null, levelData = null) {
+  render(cameraX = 0, player = null, levelData = null, enemies = null) {
     const { ctx, width, height } = this;
     const t = this.time || 0;
 
@@ -178,7 +178,10 @@ class ArcticRenderer {
       this.drawSnowGround(groundY);
     }
 
-    // 7. Player
+    // 7. Enemies & Player
+    if (enemies) {
+      enemies.render(ctx, cameraX);
+    }
     if (player) {
       player.render(ctx, cameraX);
     }

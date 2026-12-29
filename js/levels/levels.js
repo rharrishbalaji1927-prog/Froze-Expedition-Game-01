@@ -22,6 +22,7 @@ function buildLevel(levelNumber, groundY) {
   const solids = [{ x: 0, y: groundY, width: 520, height: 260, type: 'ground' }];
   const crystals = [];
   const resources = [];
+  const enemies = [];
 
   let cursorX = 520;
   let step = 0;
@@ -66,6 +67,19 @@ function buildLevel(levelNumber, groundY) {
       resources.push({ x: cursorX + segWidth * 0.45, y: groundY - 26, type: resType, collected: false });
     }
 
+    // Spawn enemies scaling with level difficulty
+    if (step % 2 === 0 || difficulty >= 5) {
+      const enemyTypes = ['arctic_wolf', 'polar_bear', 'frost_wisp'];
+      const eType = enemyTypes[(step + difficulty) % enemyTypes.length];
+      const eY = eType === 'frost_wisp' ? groundY - 85 : eType === 'polar_bear' ? groundY - 42 : groundY - 30;
+      enemies.push({
+        type: eType,
+        x: cursorX + segWidth * 0.5,
+        y: eY,
+        patrolRange: Math.min(180, segWidth * 0.35),
+      });
+    }
+
     cursorX += segWidth;
   }
 
@@ -92,6 +106,7 @@ function buildLevel(levelNumber, groundY) {
     solids,
     crystals,
     resources,
+    enemies,
     goal,
   };
 }
@@ -155,6 +170,7 @@ function buildLevel1(groundY, meta = LEVELS[0]) {
     solids,
     crystals,
     resources,
+    enemies,
     goal,
   };
 }

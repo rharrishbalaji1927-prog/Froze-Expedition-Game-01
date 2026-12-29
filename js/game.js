@@ -96,6 +96,7 @@ class FrozenExpeditionGame {
     }
 
     this.crystalsCollected = 0;
+    this.enemies.loadFromConfigs(this.levelData.enemies || [], levelNumber);
     this.player.reset(this.levelData.spawn.x, this.levelData.spawn.y);
     this.cameraX = 0;
 
@@ -237,7 +238,7 @@ class FrozenExpeditionGame {
         );
       }
 
-      this.enemies.update(dt);
+      this.enemies.update(dt, this.player, this.physics, this.survival);
       this.survival.update(dt, this.levels.currentLevel.chill);
 
       if (this.survival.isDead()) {
@@ -292,7 +293,8 @@ class FrozenExpeditionGame {
   render() {
     const activePlayer = this.state !== GAME_STATE.TITLE ? this.player : null;
     const activeLevel = this.state !== GAME_STATE.TITLE ? this.levelData : null;
-    this.renderer.render(this.cameraX, activePlayer, activeLevel);
+    const activeEnemies = this.state !== GAME_STATE.TITLE ? this.enemies : null;
+    this.renderer.render(this.cameraX, activePlayer, activeLevel, activeEnemies);
   }
 }
 
