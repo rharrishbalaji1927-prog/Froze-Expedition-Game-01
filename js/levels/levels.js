@@ -26,6 +26,7 @@ function buildLevel(levelNumber, groundY) {
   const enemies = [];
   const checkpoints = [];
   const shelters = [];
+  const switches = [];
   const landmarks = [{ x: 200, type: 'signpost' }];
 
   let cursorX = 560;
@@ -117,10 +118,32 @@ function buildLevel(levelNumber, groundY) {
       resources.push({ x: cursorX + segWidth * 0.45, y: groundY - 26, type: resType, collected: false });
     }
 
-    // Checkpoint & Shelter midway
+    // Checkpoint, Shelter & Switch-Bridge Puzzle
     if (step === 2 || step === 4) {
       checkpoints.push({ x: cursorX + 40, y: groundY, activated: false });
       shelters.push({ x: cursorX + 120, y: groundY - 64, width: 76, height: 64, built: false, woodCost: 1 });
+    }
+    if (step === 3) {
+      const bridgeId = `bridge_${difficulty}_${step}`;
+      switches.push({
+        x: cursorX + 30,
+        y: groundY - 18,
+        width: 28,
+        height: 18,
+        targetId: bridgeId,
+        active: false,
+        timer: 0,
+        duration: Math.max(4.0, 7.0 - difficulty * 0.25),
+      });
+      solids.push({
+        id: bridgeId,
+        x: cursorX + segWidth + 10,
+        y: groundY - 10,
+        width: gapWidth - 20,
+        height: 18,
+        type: 'temporary_bridge',
+        collapsed: true,
+      });
     }
 
     // Spawn enemies scaling with level difficulty
@@ -166,6 +189,7 @@ function buildLevel(levelNumber, groundY) {
     hazards,
     checkpoints,
     shelters,
+    switches,
     enemies,
     goal,
   };
@@ -276,6 +300,7 @@ function buildLevel1(groundY, meta = LEVELS[0]) {
     hazards,
     checkpoints,
     shelters,
+    switches,
     enemies,
     goal,
   };

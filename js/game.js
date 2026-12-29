@@ -239,6 +239,26 @@ class FrozenExpeditionGame {
         }
       }
 
+      // Update switches & temporary bridges
+      if (this.levelData.switches) {
+        for (const sw of this.levelData.switches) {
+          if (this.physics.checkAABB(this.player, sw)) {
+            sw.active = true;
+            sw.timer = sw.duration;
+          }
+          if (sw.active) {
+            sw.timer -= dt;
+            if (sw.timer <= 0) {
+              sw.active = false;
+            }
+          }
+          const bridge = this.levelData.solids.find((s) => s.id === sw.targetId);
+          if (bridge) {
+            bridge.collapsed = !sw.active;
+          }
+        }
+      }
+
       const activeSolids = this.levelData.solids.filter((s) => !s.collapsed);
       this.player.handleInput(dt, this.input);
       this.physics.applyGravity(this.player, dt);

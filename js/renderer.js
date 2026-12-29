@@ -200,6 +200,9 @@ class ArcticRenderer {
       if (levelData.checkpoints) {
         this.drawCheckpoints(levelData.checkpoints, cameraX, t);
       }
+      if (levelData.switches) {
+        this.drawSwitches(levelData.switches, cameraX);
+      }
       if (levelData.rocks) {
         this.drawRocks(levelData.rocks, cameraX);
       }
@@ -420,6 +423,19 @@ class ArcticRenderer {
         ctx.fillStyle = '#dff2ff';
         ctx.fillRect(sx, s.y, s.width, 7);
       }
+    }
+  }
+
+  drawSwitches(switches, cameraX) {
+    const { ctx } = this;
+    for (const sw of switches) {
+      const sx = sw.x - cameraX;
+      if (sx < -40 || sx > this.width + 40) continue;
+
+      ctx.fillStyle = '#3b5770';
+      ctx.fillRect(sx, sw.y + 8, sw.width, 10);
+      ctx.fillStyle = sw.active ? '#5ef2c8' : '#ff6b4a';
+      ctx.fillRect(sx + 4, sw.active ? sw.y + 4 : sw.y, sw.width - 8, 8);
     }
   }
 
