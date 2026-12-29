@@ -352,6 +352,27 @@ body {
   cursor: not-allowed;
 }
 
+.audio-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-bottom: 1.25rem;
+}
+
+.audio-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.audio-row input[type='range'] {
+  flex: 1;
+  accent-color: var(--aurora-teal);
+}
+
 .stat-fill.stamina {
   background: linear-gradient(90deg, var(--frost-blue), var(--aurora-teal));
 }

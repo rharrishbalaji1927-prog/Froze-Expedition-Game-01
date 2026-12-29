@@ -121,7 +121,18 @@
         <div class="badge">EXPEDITION PAUSED</div>
         <h2 id="pause-title" class="modal-title">PAUSED</h2>
         <p class="subtitle">Take shelter from the frost. Resume when ready.</p>
+        <div class="audio-settings">
+          <label class="audio-row">
+            <span>Music</span>
+            <input id="music-vol" type="range" min="0" max="1" step="0.05" value="0.35" />
+          </label>
+          <label class="audio-row">
+            <span>SFX</span>
+            <input id="sfx-vol" type="range" min="0" max="1" step="0.05" value="0.6" />
+          </label>
+        </div>
         <div class="modal-actions">
+          <button id="mute-btn" class="btn-secondary" type="button">Mute Audio</button>
           <button id="resume-btn" class="btn-primary" type="button">Resume</button>
           <button id="restart-btn" class="btn-secondary" type="button">Restart Level</button>
         </div>
@@ -149,6 +160,7 @@
   <script defer src="js/systems/survival.js"></script>
   <script defer src="js/systems/inventory.js"></script>
   <script defer src="js/systems/weapons.js"></script>
+  <script defer src="js/systems/audio.js"></script>
   <script defer src="js/levels/levels.js"></script>
   <script defer src="js/renderer.js"></script>
   <script defer src="js/game.js"></script>

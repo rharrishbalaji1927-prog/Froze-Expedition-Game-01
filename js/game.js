@@ -47,6 +47,7 @@ class FrozenExpeditionGame {
     this.survival = new SurvivalSystem();
     this.inventory = new InventorySystem();
     this.weapons = new WeaponSystem();
+    this.audio = new AudioManager();
     this.levels = new LevelManager();
     this.enemies = new EnemyManager();
     this.player = new ArcticExplorer(100, 200);
@@ -79,6 +80,18 @@ class FrozenExpeditionGame {
     this.craftCampfireBtn.addEventListener('click', () => this.craftItem('campfire'));
     this.craftCoatBtn.addEventListener('click', () => this.craftItem('warming_coat'));
     this.craftMedkitBtn.addEventListener('click', () => this.craftItem('medkit'));
+
+    const musicVol = document.getElementById('music-vol');
+    const sfxVol = document.getElementById('sfx-vol');
+    const muteBtn = document.getElementById('mute-btn');
+    if (musicVol) musicVol.addEventListener('input', (e) => this.audio.setMusicVolume(parseFloat(e.target.value)));
+    if (sfxVol) sfxVol.addEventListener('input', (e) => this.audio.setSfxVolume(parseFloat(e.target.value)));
+    if (muteBtn) {
+      muteBtn.addEventListener('click', () => {
+        const muted = this.audio.toggleMute();
+        muteBtn.textContent = muted ? 'Unmute Audio' : 'Mute Audio';
+      });
+    }
   }
 
   craftItem(recipeId) {
@@ -97,6 +110,7 @@ class FrozenExpeditionGame {
 
   startExpedition() {
     if (document.activeElement) document.activeElement.blur();
+    this.audio.init();
     this.titleScreen.classList.remove('active');
     this.hud.classList.remove('hidden');
     this.totalCrystals = 0;
@@ -367,7 +381,9 @@ class FrozenExpeditionGame {
 
       // Combat controls (F = Attack, Q = Switch Weapon)
       if (this.input.wasPressed('KeyF')) {
-        this.weapons.attack(this.player, this.enemies.enemies);
+        if (this.weapons.attack(this.player, this.enemies.enemies)) {
+          this.audio.playAttack();
+        }
       }
       if (this.input.wasPressed('KeyQ')) {
         this.weapons.switchWeapon();
@@ -385,6 +401,7 @@ class FrozenExpeditionGame {
         if (this.physics.checkAABB(this.player, crystalBox)) {
           c.collected = true;
           this.crystalsCollected += 1;
+          this.audio.playCollect();
         }
       }
 
@@ -496,6 +513,7 @@ class FrozenExpeditionGame {
         const nextIdx = (types.indexOf(this.weatherType) + 1) % types.length;
         this.weatherType = types[nextIdx];
         this.renderer.setWeather(this.weatherType);
+      this.audio.setWindIntensity(this.renderer.weatherIntensity);
         this.weatherTimer = 16 + Math.random() * 8;
       }
 
