@@ -206,7 +206,7 @@ class FrozenExpeditionGame {
     }
 
     if (this.state === GAME_STATE.PLAYING && this.levelData) {
-      // Update moving platforms
+      // Update moving & cracking platforms
       for (const s of this.levelData.solids) {
         if (s.type === 'moving_platform') {
           const prevX = s.x;
@@ -221,13 +221,74 @@ class FrozenExpeditionGame {
           }
           s.dx = s.x - prevX;
           s.dy = s.y - prevY;
+        } else if (s.type === 'cracking_platform') {
+          if (s.collapsed) {
+            s.respawnTimer -= dt;
+            if (s.respawnTimer <= 0) {
+              s.collapsed = false;
+              s.cracking = false;
+              s.crackTimer = 0.75;
+            }
+          } else if (s.cracking) {
+            s.crackTimer -= dt;
+            if (s.crackTimer <= 0) {
+              s.collapsed = true;
+              s.respawnTimer = 3.5;
+            }
+          }
         }
       }
 
+      const activeSolids = this.levelData.solids.filter((s) => !s.collapsed);
       this.player.handleInput(dt, this.input);
       this.physics.applyGravity(this.player, dt);
-      this.physics.moveAndCollide(this.player, this.levelData.solids, dt, this.levelData.width);
+      this.physics.moveAndCollide(this.player, activeSolids, dt, this.levelData.width);
       this.player.updateState(dt);
+
+      // Trigger cracking platform when stood on
+      if (this.player.onGround) {
+        for (const s of activeSolids) {
+          if (
+            s.type === 'cracking_platform' &&
+            !s.cracking &&
+            Math.abs(this.player.y + this.player.height - s.y) < 4 &&
+            this.player.x + this.player.width > s.x &&
+            this.player.x < s.x + s.width
+          ) {
+            s.cracking = true;
+          }
+        }
+      }
+
+      // Update & check hazards (ice_spikes, freezing_water, falling_icicle)
+      if (this.levelData.hazards) {
+        for (const h of this.levelData.hazards) {
+          if (h.type === 'falling_icicle' && h.state !== 'broken') {
+            if (h.state === 'hanging' && Math.abs(this.player.x - h.x) < 90) {
+              h.state = 'warning';
+            } else if (h.state === 'warning') {
+              h.warningTimer -= dt;
+              if (h.warningTimer <= 0) h.state = 'falling';
+            } else if (h.state === 'falling') {
+              h.vy += 900 * dt;
+              h.y += h.vy * dt;
+              if (h.y > this.renderer.height) h.state = 'broken';
+            }
+          }
+
+          if (h.state === 'broken') continue;
+          if (this.physics.checkAABB(this.player, h)) {
+            if (h.type === 'freezing_water') {
+              this.survival.warmth = Math.max(0, this.survival.warmth - 28 * dt);
+              this.survival.health = Math.max(0, this.survival.health - h.damage * dt);
+            } else if (this.player.invulnTimer <= 0) {
+              this.survival.health = Math.max(0, this.survival.health - h.damage);
+              this.player.triggerHurt(1.2);
+              this.player.vy = -280;
+            }
+          }
+        }
+      }
 
       // Update pushable/rolling rocks (Red Ball 4 style)
       if (this.levelData.rocks) {

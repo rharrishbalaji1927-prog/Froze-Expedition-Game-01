@@ -47,15 +47,20 @@ function buildLevel(levelNumber, groundY) {
       surface: isIceSeg ? 'ice' : 'snow',
     });
 
-    // Lower & upper exploration pathways
+    // Elevated platform (occasionally cracking ice on higher levels)
     const platY = groundY - (90 + ((step + difficulty) % 3) * 35);
+    const isCracking = difficulty >= 2 && step % 3 === 0;
     solids.push({
       x: cursorX + 75,
       y: platY,
       width: Math.max(115, 175 - difficulty * 4),
       height: 24,
-      type: 'platform',
-      surface: isIceSeg ? 'ice' : 'snow',
+      type: isCracking ? 'cracking_platform' : 'platform',
+      surface: isIceSeg || isCracking ? 'ice' : 'snow',
+      cracking: false,
+      collapsed: false,
+      crackTimer: 0.75,
+      respawnTimer: 0,
     });
     crystals.push({ x: cursorX + 130, y: platY - 42, collected: false });
 
@@ -204,6 +209,8 @@ function buildLevel1(groundY, meta = LEVELS[0]) {
 
   const hazards = [
     { x: 1650, y: groundY - 18, width: 44, height: 18, type: 'ice_spikes', damage: 15 },
+    { x: 630, y: groundY + 35, width: 120, height: 40, type: 'freezing_water', damage: 18 },
+    { x: 1020, y: groundY - 220, width: 18, height: 34, type: 'falling_icicle', damage: 20, state: 'hanging', vy: 0, warningTimer: 0.45, baseY: groundY - 220 },
   ];
 
   const enemies = [

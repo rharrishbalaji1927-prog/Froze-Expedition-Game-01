@@ -374,6 +374,7 @@ class ArcticRenderer {
   drawLevelSolids(solids, cameraX) {
     const { ctx } = this;
     for (const s of solids) {
+      if (s.collapsed) continue;
       const sx = s.x - cameraX;
       if (sx + s.width < -60 || sx > this.width + 60) continue;
 
@@ -399,15 +400,16 @@ class ArcticRenderer {
         ctx.lineTo(sx + s.width - 6, s.y + 20);
         ctx.lineTo(sx + s.width, s.y + 7);
         ctx.fill();
-      } else if (s.type === 'platform' || s.type === 'moving_platform') {
-        ctx.fillStyle = s.surface === 'ice' ? '#7be8ff' : '#5c96bf';
+      } else if (s.type === 'platform' || s.type === 'moving_platform' || s.type === 'cracking_platform') {
+        const jitterX = s.cracking ? (Math.random() - 0.5) * 4 : 0;
+        ctx.fillStyle = s.type === 'cracking_platform' ? '#9be8ff' : s.surface === 'ice' ? '#7be8ff' : '#5c96bf';
         ctx.beginPath();
-        ctx.roundRect(sx, s.y, s.width, s.height, 6);
+        ctx.roundRect(sx + jitterX, s.y, s.width, s.height, 6);
         ctx.fill();
 
         ctx.fillStyle = s.surface === 'ice' ? '#e6fbff' : '#eef8ff';
         ctx.beginPath();
-        ctx.roundRect(sx, s.y, s.width, 8, [6, 6, 2, 2]);
+        ctx.roundRect(sx + jitterX, s.y, s.width, 8, [6, 6, 2, 2]);
         ctx.fill();
       } else {
         // Ice wall
@@ -537,16 +539,33 @@ class ArcticRenderer {
       const sx = h.x - cameraX;
       if (sx + h.width < -40 || sx > this.width + 40) continue;
 
-      ctx.fillStyle = '#9cf0ff';
-      const spikeCount = Math.max(2, Math.floor(h.width / 11));
-      const step = h.width / spikeCount;
-      for (let i = 0; i < spikeCount; i++) {
+      if (h.type === 'freezing_water') {
+        ctx.fillStyle = 'rgba(42, 145, 210, 0.72)';
+        ctx.fillRect(sx, h.y, h.width, h.height);
+        ctx.fillStyle = 'rgba(180, 235, 255, 0.55)';
+        ctx.fillRect(sx, h.y, h.width, 4);
+      } else if (h.type === 'falling_icicle') {
+        if (h.state === 'broken') continue;
+        const jx = h.state === 'warning' ? (Math.random() - 0.5) * 4 : 0;
+        ctx.fillStyle = '#bfefff';
         ctx.beginPath();
-        ctx.moveTo(sx + i * step, h.y + h.height);
-        ctx.lineTo(sx + i * step + step * 0.5, h.y);
-        ctx.lineTo(sx + (i + 1) * step, h.y + h.height);
+        ctx.moveTo(sx + jx, h.y);
+        ctx.lineTo(sx + h.width + jx, h.y);
+        ctx.lineTo(sx + h.width / 2 + jx, h.y + h.height);
         ctx.closePath();
         ctx.fill();
+      } else {
+        ctx.fillStyle = '#9cf0ff';
+        const spikeCount = Math.max(2, Math.floor(h.width / 11));
+        const step = h.width / spikeCount;
+        for (let i = 0; i < spikeCount; i++) {
+          ctx.beginPath();
+          ctx.moveTo(sx + i * step, h.y + h.height);
+          ctx.lineTo(sx + i * step + step * 0.5, h.y);
+          ctx.lineTo(sx + (i + 1) * step, h.y + h.height);
+          ctx.closePath();
+          ctx.fill();
+        }
       }
     }
   }
