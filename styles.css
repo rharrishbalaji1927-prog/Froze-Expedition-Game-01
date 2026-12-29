@@ -331,6 +331,12 @@ body {
   color: var(--ice-white);
 }
 
+.objective-pill {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  padding: 0 0.2rem;
+}
+
 .progress-track {
   width: 100%;
   height: 5px;

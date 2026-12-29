@@ -1,14 +1,14 @@
 const LEVELS = [
   { id: 1, name: 'Frostbite Trail', biome: 'Pine Foothills', chill: 1.0, objective: 'Cross the foothills to the northern beacon.' },
-  { id: 2, name: 'Frozen Creek', biome: 'Glacial Valley', chill: 1.15, objective: 'Leap across the fractured creek beds.' },
-  { id: 3, name: 'Whispering Pines', biome: 'Taiga Woods', chill: 1.25, objective: 'Navigate the snow-laden taiga ledges.' },
-  { id: 4, name: 'Shattered Iceberg', biome: 'Coastal Shelf', chill: 1.4, objective: 'Traverse the drifting ice shelves.' },
-  { id: 5, name: 'Howling Ridge', biome: 'Windy Pass', chill: 1.55, objective: 'Endure the biting ridge winds.' },
-  { id: 6, name: 'Crystal Cavern', biome: 'Ice Caves', chill: 1.35, objective: 'Climb the crystalline ice steps.' },
-  { id: 7, name: 'Blizzard Basin', biome: 'Whiteout Tundra', chill: 1.8, objective: 'Push through the whiteout basin.' },
-  { id: 8, name: 'Wolfpack Gorge', biome: 'Obsidian Crags', chill: 1.9, objective: 'Scale the steep gorge walls.' },
-  { id: 9, name: 'Glacier Spire', biome: 'High Altitude', chill: 2.1, objective: 'Ascend the frozen spire.' },
-  { id: 10, name: 'Summit of the Aurora', biome: 'Northern Peak', chill: 2.3, objective: 'Reach the final Aurora Beacon!' },
+  { id: 2, name: 'Frozen Creek', biome: 'Glacial Valley', chill: 1.08, objective: 'Leap across the fractured creek beds.' },
+  { id: 3, name: 'Whispering Pines', biome: 'Taiga Woods', chill: 1.15, objective: 'Navigate the snow-laden taiga ledges.' },
+  { id: 4, name: 'Shattered Iceberg', biome: 'Coastal Shelf', chill: 1.22, objective: 'Traverse the drifting ice shelves.' },
+  { id: 5, name: 'Howling Ridge', biome: 'Windy Pass', chill: 1.3, objective: 'Endure the biting ridge winds.' },
+  { id: 6, name: 'Crystal Cavern', biome: 'Ice Caves', chill: 1.2, objective: 'Climb the crystalline ice steps.' },
+  { id: 7, name: 'Blizzard Basin', biome: 'Whiteout Tundra', chill: 1.42, objective: 'Push through the whiteout basin.' },
+  { id: 8, name: 'Wolfpack Gorge', biome: 'Obsidian Crags', chill: 1.5, objective: 'Scale the steep gorge walls.' },
+  { id: 9, name: 'Glacier Spire', biome: 'High Altitude', chill: 1.58, objective: 'Ascend the frozen spire.' },
+  { id: 10, name: 'Summit of the Aurora', biome: 'Northern Peak', chill: 1.65, objective: 'Reach the final Aurora Beacon!' },
 ];
 
 function buildLevel(levelNumber, groundY) {
@@ -93,11 +93,6 @@ function buildLevel(levelNumber, groundY) {
   cursorX += 140;
   solids.push({ x: cursorX, y: groundY, width: levelWidth - cursorX, height: 260, type: 'ground' });
   crystals.push({ x: levelWidth - 260, y: groundY - 46, collected: false });
-
-  const checkpoints = [
-    { x: 1500, y: groundY, activated: false },
-    { x: 2360, y: groundY, activated: false },
-  ];
 
   const goal = {
     x: levelWidth - 140,

@@ -27,6 +27,7 @@ class FrozenExpeditionGame {
     this.useWoodBtn = document.getElementById('use-wood-btn');
     this.useMedkitBtn = document.getElementById('use-medkit-btn');
     this.levelIndicator = document.getElementById('level-indicator');
+    this.objectiveText = document.getElementById('objective-text');
     this.levelProgressFill = document.getElementById('level-progress-fill');
     this.statusBadge = document.getElementById('status-badge');
     this.statusTitle = document.getElementById('status-title');
@@ -106,6 +107,9 @@ class FrozenExpeditionGame {
     this.pauseScreen.classList.remove('active');
     this.statusScreen.classList.remove('active');
     this.levelIndicator.textContent = `Level ${this.levelData.id} / 10 — ${this.levelData.name}`;
+    if (this.objectiveText) {
+      this.objectiveText.textContent = this.levelData.objective || '';
+    }
     this.updateHUD();
   }
 
