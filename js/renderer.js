@@ -8,9 +8,11 @@ export class ArcticRenderer {
 
     this.stars = [];
     this.snowflakes = [];
+    this.windStreaks = [];
     this.farMountains = [];
     this.midMountains = [];
     this.trees = [];
+    this.worldProps = [];
 
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -39,29 +41,54 @@ export class ArcticRenderer {
       speed: 1.2 + Math.random() * 2,
     }));
 
-    // Falling snow particles
-    const snowCount = Math.floor(this.width / 8);
-    this.snowflakes = Array.from({ length: Math.max(80, snowCount) }, () => ({
+    // Multi-depth falling & blowing snow particles
+    const snowCount = Math.floor(this.width / 7);
+    this.snowflakes = Array.from({ length: Math.max(90, snowCount) }, () => {
+      const depth = 0.5 + Math.random() * 0.9;
+      return {
+        x: Math.random() * this.width,
+        y: Math.random() * this.height,
+        r: (1.0 + Math.random() * 2.2) * depth,
+        vy: (26 + Math.random() * 48) * depth,
+        vx: (-24 - Math.random() * 34) * depth,
+        alpha: 0.3 + Math.random() * 0.5,
+        swayPhase: Math.random() * Math.PI * 2,
+      };
+    });
+
+    // Subtle blowing wind streaks
+    this.windStreaks = Array.from({ length: 14 }, () => ({
       x: Math.random() * this.width,
-      y: Math.random() * this.height,
-      r: 1.2 + Math.random() * 2.8,
-      vy: 28 + Math.random() * 55,
-      vx: -18 - Math.random() * 28,
-      alpha: 0.35 + Math.random() * 0.55,
-      swayPhase: Math.random() * Math.PI * 2,
+      y: this.height * (0.25 + Math.random() * 0.6),
+      len: 45 + Math.random() * 90,
+      speed: 180 + Math.random() * 160,
+      alpha: 0.04 + Math.random() * 0.07,
     }));
 
     // Far & mid mountain ridges
-    this.farMountains = this.buildMountainRidge(8, 0.42, 0.62);
-    this.midMountains = this.buildMountainRidge(6, 0.52, 0.72);
+    this.farMountains = this.buildMountainRidge(8, 0.4, 0.6);
+    this.midMountains = this.buildMountainRidge(6, 0.5, 0.7);
 
     // Pine forest silhouettes
-    const treeCount = Math.ceil(this.width / 46) + 4;
+    const treeCount = Math.ceil(this.width / 44) + 4;
     this.trees = Array.from({ length: treeCount }, (_, i) => ({
-      x: (i - 1) * 46 + (Math.random() * 18 - 9),
-      scale: 0.75 + Math.random() * 0.65,
+      x: (i - 1) * 44 + (Math.random() * 16 - 8),
+      scale: 0.72 + Math.random() * 0.65,
       layer: Math.random() > 0.45 ? 'front' : 'back',
     }));
+
+    // Deterministic world landmarks & props for Level 1
+    this.worldProps = [
+      { x: 220, type: 'signpost' },
+      { x: 500, type: 'rock' },
+      { x: 860, type: 'ice_spire' },
+      { x: 1080, type: 'frozen_tree' },
+      { x: 1580, type: 'cairn' },
+      { x: 1860, type: 'rock' },
+      { x: 2420, type: 'frozen_tree' },
+      { x: 2680, type: 'ice_spire' },
+      { x: 2910, type: 'campsite' },
+    ];
   }
 
   buildMountainRidge(segments, minYRatio, maxYRatio) {
@@ -90,6 +117,15 @@ export class ArcticRenderer {
         flake.x = this.width + 10;
       }
     }
+
+    for (const streak of this.windStreaks) {
+      streak.x -= streak.speed * dt;
+      if (streak.x + streak.len < -20) {
+        streak.x = this.width + 40;
+        streak.y = this.height * (0.25 + Math.random() * 0.6);
+      }
+    }
+
     this.time = time;
   }
 
@@ -115,20 +151,23 @@ export class ArcticRenderer {
       ctx.fill();
     }
 
-    // 3. Subtle Aurora Borealis ribbon
+    // 3. Aurora Borealis ribbon
     this.drawAurora(t);
 
-    // 4. Distant & Midground Mountains (with parallax)
-    this.drawMountainLayer(this.farMountains, '#13314c', '#c8e4f8', cameraX * 0.12);
-    this.drawMountainLayer(this.midMountains, '#1a4263', '#e2f2ff', cameraX * 0.28);
+    // 4. Distant & Midground Mountains (multi-layer parallax)
+    this.drawMountainLayer(this.farMountains, '#13314c', '#c8e4f8', cameraX * 0.1);
+    this.drawAtmosphericFog(height * 0.56, height * 0.16, 0.18);
+    this.drawMountainLayer(this.midMountains, '#1a4263', '#e2f2ff', cameraX * 0.24);
 
-    // 5. Pine Forests
+    // 5. Pine Forests (2 parallax layers)
     const groundY = height * 0.78;
-    this.drawPineForest(groundY, cameraX * 0.45, 'back', '#0e2c3f', '#9ec9e6');
-    this.drawPineForest(groundY + 8, cameraX * 0.65, 'front', '#0a2233', '#cce7fa');
+    this.drawPineForest(groundY, cameraX * 0.4, 'back', '#0e2c3f', '#9ec9e6');
+    this.drawPineForest(groundY + 8, cameraX * 0.6, 'front', '#0a2233', '#cce7fa');
+    this.drawAtmosphericFog(groundY - 45, 70, 0.16);
 
-    // 6. Level geometry, crystals, and goal (or fallback snowground on title)
+    // 6. Level geometry, landmarks, crystals, and goal (or fallback snowground on title)
     if (levelData) {
+      this.drawWorldProps(groundY, cameraX);
       this.drawLevelSolids(levelData.solids, cameraX);
       this.drawCrystals(levelData.crystals, cameraX, t);
       if (levelData.resources) {
@@ -139,17 +178,151 @@ export class ArcticRenderer {
       this.drawSnowGround(groundY);
     }
 
-    // 7. Player (when expedition is active)
+    // 7. Player
     if (player) {
       player.render(ctx, cameraX);
     }
 
-    // 8. Blowing Snow Particles
+    // 8. Blowing Wind Streaks & Snow Particles
+    this.drawWindStreaks();
     for (const flake of this.snowflakes) {
       ctx.fillStyle = `rgba(240, 248, 255, ${flake.alpha})`;
       ctx.beginPath();
       ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // 9. Subtle edge vignette lighting
+    this.drawVignette();
+  }
+
+  drawAtmosphericFog(y, bandHeight, alpha) {
+    const { ctx, width } = this;
+    const fog = ctx.createLinearGradient(0, y, 0, y + bandHeight);
+    fog.addColorStop(0, 'rgba(180, 222, 248, 0)');
+    fog.addColorStop(0.5, `rgba(180, 222, 248, ${alpha})`);
+    fog.addColorStop(1, 'rgba(180, 222, 248, 0)');
+    ctx.fillStyle = fog;
+    ctx.fillRect(0, y, width, bandHeight);
+  }
+
+  drawWindStreaks() {
+    const { ctx } = this;
+    ctx.lineWidth = 1.5;
+    for (const s of this.windStreaks) {
+      ctx.strokeStyle = `rgba(220, 244, 255, ${s.alpha})`;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(s.x + s.len, s.y + 4);
+      ctx.stroke();
+    }
+  }
+
+  drawVignette() {
+    const { ctx, width, height } = this;
+    const grad = ctx.createRadialGradient(
+      width * 0.5,
+      height * 0.5,
+      Math.min(width, height) * 0.35,
+      width * 0.5,
+      height * 0.5,
+      Math.max(width, height) * 0.78
+    );
+    grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    grad.addColorStop(1, 'rgba(4, 12, 24, 0.36)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  drawWorldProps(groundY, cameraX) {
+    const { ctx } = this;
+    for (const prop of this.worldProps) {
+      const sx = prop.x - cameraX;
+      if (sx < -80 || sx > this.width + 80) continue;
+
+      ctx.save();
+      ctx.translate(sx, groundY);
+
+      if (prop.type === 'rock') {
+        ctx.fillStyle = '#3b5770';
+        ctx.beginPath();
+        ctx.moveTo(-22, 0);
+        ctx.lineTo(-14, -20);
+        ctx.lineTo(4, -24);
+        ctx.lineTo(22, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#e5f4ff';
+        ctx.beginPath();
+        ctx.moveTo(-14, -20);
+        ctx.lineTo(4, -24);
+        ctx.lineTo(12, -13);
+        ctx.lineTo(-8, -12);
+        ctx.closePath();
+        ctx.fill();
+      } else if (prop.type === 'ice_spire') {
+        ctx.fillStyle = 'rgba(130, 215, 255, 0.72)';
+        ctx.beginPath();
+        ctx.moveTo(-14, 0);
+        ctx.lineTo(-4, -44);
+        ctx.lineTo(6, -18);
+        ctx.lineTo(12, -32);
+        ctx.lineTo(18, 0);
+        ctx.closePath();
+        ctx.fill();
+      } else if (prop.type === 'frozen_tree') {
+        ctx.fillStyle = '#2d4559';
+        ctx.fillRect(-3, -24, 6, 24);
+        ctx.fillStyle = '#153a4f';
+        for (let i = 0; i < 3; i++) {
+          const ty = -20 - i * 16;
+          const tw = 22 - i * 5;
+          ctx.beginPath();
+          ctx.moveTo(0, ty - 22);
+          ctx.lineTo(-tw, ty);
+          ctx.lineTo(tw, ty);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#e6f5ff';
+          ctx.beginPath();
+          ctx.moveTo(0, ty - 22);
+          ctx.lineTo(-tw * 0.55, ty - 9);
+          ctx.lineTo(tw * 0.55, ty - 9);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#153a4f';
+        }
+      } else if (prop.type === 'signpost') {
+        ctx.fillStyle = '#5c4028';
+        ctx.fillRect(-2, -36, 4, 36);
+        ctx.fillStyle = '#7a5638';
+        ctx.beginPath();
+        ctx.moveTo(-14, -32);
+        ctx.lineTo(14, -32);
+        ctx.lineTo(20, -26);
+        ctx.lineTo(14, -20);
+        ctx.lineTo(-14, -20);
+        ctx.closePath();
+        ctx.fill();
+      } else if (prop.type === 'cairn') {
+        ctx.fillStyle = '#47647d';
+        ctx.beginPath();
+        ctx.ellipse(0, -5, 14, 6, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, -14, 10, 5, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, -21, 6, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (prop.type === 'campsite') {
+        ctx.fillStyle = '#6e4726';
+        ctx.fillRect(-10, -4, 20, 4);
+        ctx.fillStyle = '#ff9f43';
+        ctx.beginPath();
+        ctx.arc(0, -8, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
     }
   }
 
@@ -157,21 +330,32 @@ export class ArcticRenderer {
     const { ctx } = this;
     for (const s of solids) {
       const sx = s.x - cameraX;
-      if (sx + s.width < -50 || sx > this.width + 50) continue;
+      if (sx + s.width < -60 || sx > this.width + 60) continue;
 
       if (s.type === 'ground') {
         const grad = ctx.createLinearGradient(0, s.y, 0, s.y + s.height);
         grad.addColorStop(0, '#eaf6ff');
-        grad.addColorStop(0.18, '#b9daf2');
-        grad.addColorStop(1, '#5882a6');
+        grad.addColorStop(0.16, '#b9daf2');
+        grad.addColorStop(1, '#487094');
         ctx.fillStyle = grad;
         ctx.fillRect(sx, s.y, s.width, s.height);
 
-        // Crisp snow lip
+        // Crisp snow lip + dangerous cliff-edge icicles
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(sx, s.y, s.width, 6);
+        ctx.fillRect(sx, s.y, s.width, 7);
+
+        // Subtle cliff-edge warning icicles at left & right edges
+        ctx.fillStyle = '#bfe6ff';
+        ctx.beginPath();
+        ctx.moveTo(sx, s.y + 7);
+        ctx.lineTo(sx + 6, s.y + 20);
+        ctx.lineTo(sx + 12, s.y + 7);
+        ctx.moveTo(sx + s.width - 12, s.y + 7);
+        ctx.lineTo(sx + s.width - 6, s.y + 20);
+        ctx.lineTo(sx + s.width, s.y + 7);
+        ctx.fill();
       } else if (s.type === 'platform') {
-        ctx.fillStyle = '#6ea7cf';
+        ctx.fillStyle = '#5c96bf';
         ctx.beginPath();
         ctx.roundRect(sx, s.y, s.width, s.height, 6);
         ctx.fill();
@@ -205,13 +389,11 @@ export class ArcticRenderer {
       ctx.save();
       ctx.translate(sx, cy);
 
-      // Glow
       ctx.fillStyle = 'rgba(94, 242, 200, 0.22)';
       ctx.beginPath();
       ctx.arc(0, 0, 16, 0, Math.PI * 2);
       ctx.fill();
 
-      // Diamond crystal
       ctx.fillStyle = '#7be8ff';
       ctx.beginPath();
       ctx.moveTo(0, -13);
@@ -248,7 +430,6 @@ export class ArcticRenderer {
       ctx.translate(sx, ry);
 
       if (r.type === 'food') {
-        // Warm berry/ration pack
         ctx.fillStyle = '#ff6b6b';
         ctx.beginPath();
         ctx.arc(-4, 2, 6, 0, Math.PI * 2);
@@ -258,7 +439,6 @@ export class ArcticRenderer {
         ctx.fillStyle = '#5ef2c8';
         ctx.fillRect(-1, -12, 3, 5);
       } else if (r.type === 'wood') {
-        // Firewood bundle
         ctx.fillStyle = '#8b5a2b';
         ctx.beginPath();
         ctx.roundRect(-11, -5, 22, 8, 3);
@@ -269,7 +449,6 @@ export class ArcticRenderer {
         ctx.arc(10, -1, 3, 0, Math.PI * 2);
         ctx.fill();
       } else if (r.type === 'medkit') {
-        // Medical kit
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
         ctx.roundRect(-11, -9, 22, 18, 4);
@@ -288,11 +467,9 @@ export class ArcticRenderer {
     const sx = goal.x - cameraX;
     if (sx + goal.width < -40 || sx > this.width + 40) return;
 
-    // Beacon pole
     ctx.fillStyle = '#d4ecff';
     ctx.fillRect(sx + goal.width / 2 - 4, goal.y, 8, goal.height);
 
-    // Glowing lantern orb
     const pulse = 0.7 + 0.3 * Math.sin(t * 4);
     ctx.fillStyle = `rgba(94, 242, 200, ${(0.28 * pulse).toFixed(2)})`;
     ctx.beginPath();
@@ -337,7 +514,6 @@ export class ArcticRenderer {
       ctx.save();
       ctx.translate(pass, 0);
 
-      // Mountain body
       ctx.fillStyle = bodyColor;
       ctx.beginPath();
       ctx.moveTo(points[0].x, height);
@@ -348,7 +524,6 @@ export class ArcticRenderer {
       ctx.closePath();
       ctx.fill();
 
-      // Snow caps on peaks
       ctx.fillStyle = snowColor;
       for (let i = 1; i < points.length - 1; i++) {
         const prev = points[i - 1];
@@ -379,7 +554,6 @@ export class ArcticRenderer {
       const h = 76 * tree.scale;
       const w = 32 * tree.scale;
 
-      // Pine tiers
       ctx.fillStyle = trunkColor;
       for (let tier = 0; tier < 3; tier++) {
         const tierY = groundY - h * (0.28 + tier * 0.24);
@@ -391,7 +565,6 @@ export class ArcticRenderer {
         ctx.closePath();
         ctx.fill();
 
-        // Snow dusting on top of each tier
         ctx.fillStyle = snowColor;
         ctx.beginPath();
         ctx.moveTo(x, tierY - h * 0.34);
