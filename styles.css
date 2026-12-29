@@ -373,6 +373,31 @@ body {
   accent-color: var(--aurora-teal);
 }
 
+@media (max-width: 720px) {
+  .hud {
+    top: 0.6rem;
+    left: 0.6rem;
+    right: 0.6rem;
+  }
+
+  .stat-pill {
+    min-width: 145px;
+    padding: 0.35rem 0.6rem;
+  }
+
+  .inventory-hud {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 94vw;
+    bottom: 0.7rem;
+  }
+
+  .inv-slot {
+    padding: 0.4rem 0.65rem;
+    font-size: 0.75rem;
+  }
+}
+
 .stat-fill.stamina {
   background: linear-gradient(90deg, var(--frost-blue), var(--aurora-teal));
 }
