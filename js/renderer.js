@@ -167,7 +167,7 @@ class ArcticRenderer {
 
     // 6. Level geometry, landmarks, crystals, and goal (or fallback snowground on title)
     if (levelData) {
-      this.drawWorldProps(groundY, cameraX);
+      this.drawWorldProps(groundY, cameraX, levelData.landmarks);
       this.drawLevelSolids(levelData.solids, cameraX);
       if (levelData.checkpoints) {
         this.drawCheckpoints(levelData.checkpoints, cameraX, t);
@@ -246,9 +246,10 @@ class ArcticRenderer {
     ctx.fillRect(0, 0, width, height);
   }
 
-  drawWorldProps(groundY, cameraX) {
+  drawWorldProps(groundY, cameraX, landmarks = null) {
     const { ctx } = this;
-    for (const prop of this.worldProps) {
+    const props = landmarks || this.worldProps;
+    for (const prop of props) {
       const sx = prop.x - cameraX;
       if (sx < -80 || sx > this.width + 80) continue;
 

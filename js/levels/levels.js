@@ -18,36 +18,79 @@ function buildLevel(levelNumber, groundY) {
   }
 
   const difficulty = meta.id;
-  const levelWidth = 3000 + difficulty * 180;
-  const solids = [{ x: 0, y: groundY, width: 520, height: 260, type: 'ground' }];
+  const levelWidth = 3600 + difficulty * 260;
+  const solids = [{ x: 0, y: groundY, width: 560, height: 260, type: 'ground' }];
   const crystals = [];
   const resources = [];
+  const rocks = [];
   const enemies = [];
   const checkpoints = [];
+  const landmarks = [{ x: 200, type: 'signpost' }];
 
-  let cursorX = 520;
+  let cursorX = 560;
   let step = 0;
 
-  while (cursorX < levelWidth - 650) {
+  while (cursorX < levelWidth - 700) {
     step += 1;
-    const gapWidth = Math.min(200, 120 + difficulty * 7 + (step % 2) * 20);
+    const gapWidth = Math.min(210, 125 + difficulty * 7 + (step % 2) * 20);
     cursorX += gapWidth;
 
-    const segWidth = Math.max(320, 540 - difficulty * 16 + (step % 3) * 40);
-    solids.push({ x: cursorX, y: groundY, width: segWidth, height: 260, type: 'ground' });
-
-    // Elevated platform
-    const platY = groundY - (85 + ((step + difficulty) % 3) * 35);
+    const segWidth = Math.max(380, 620 - difficulty * 16 + (step % 3) * 50);
+    const isIceSeg = (step + difficulty) % 3 === 0;
     solids.push({
-      x: cursorX + 70,
-      y: platY,
-      width: Math.max(105, 165 - difficulty * 5),
-      height: 24,
-      type: 'platform',
+      x: cursorX,
+      y: groundY,
+      width: segWidth,
+      height: 260,
+      type: 'ground',
+      surface: isIceSeg ? 'ice' : 'snow',
     });
 
-    // Crystal above platform
-    crystals.push({ x: cursorX + 125, y: platY - 42, collected: false });
+    // Lower & upper exploration pathways
+    const platY = groundY - (90 + ((step + difficulty) % 3) * 35);
+    solids.push({
+      x: cursorX + 75,
+      y: platY,
+      width: Math.max(115, 175 - difficulty * 4),
+      height: 24,
+      type: 'platform',
+      surface: isIceSeg ? 'ice' : 'snow',
+    });
+    crystals.push({ x: cursorX + 130, y: platY - 42, collected: false });
+
+    // High bonus pathway on every 2nd segment
+    if (step % 2 === 0) {
+      const highY = platY - 85;
+      solids.push({
+        x: cursorX + 210,
+        y: highY,
+        width: 130,
+        height: 24,
+        type: 'platform',
+      });
+      crystals.push({ x: cursorX + 275, y: highY - 42, collected: false });
+    }
+
+    // Landmark prop on segment
+    const landmarkTypes = ['rock', 'frozen_tree', 'ice_spire', 'cairn', 'campsite'];
+    landmarks.push({
+      x: cursorX + segWidth * 0.25,
+      type: landmarkTypes[(step + difficulty) % landmarkTypes.length],
+    });
+
+    // Rolling rock on every 3rd segment
+    if (step % 3 === 1) {
+      rocks.push({
+        x: cursorX + segWidth * 0.35,
+        y: groundY - 40,
+        width: 40,
+        height: 40,
+        vx: 0,
+        vy: 0,
+        rotation: 0,
+        onGround: false,
+      });
+    }
 
     // Occasional ice wall obstacle on higher levels
     if (step % 2 === 0) {
