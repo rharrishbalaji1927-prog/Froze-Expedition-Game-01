@@ -1,14 +1,14 @@
 const LEVELS = [
-  { id: 1, name: 'Frostbite Trail', biome: 'Pine Foothills', chill: 1.0, objective: 'Cross the foothills to the northern beacon.' },
-  { id: 2, name: 'Frozen Creek', biome: 'Glacial Valley', chill: 1.08, objective: 'Leap across the fractured creek beds.' },
-  { id: 3, name: 'Whispering Pines', biome: 'Taiga Woods', chill: 1.15, objective: 'Navigate the snow-laden taiga ledges.' },
-  { id: 4, name: 'Shattered Iceberg', biome: 'Coastal Shelf', chill: 1.22, objective: 'Traverse the drifting ice shelves.' },
-  { id: 5, name: 'Howling Ridge', biome: 'Windy Pass', chill: 1.3, objective: 'Endure the biting ridge winds.' },
-  { id: 6, name: 'Crystal Cavern', biome: 'Ice Caves', chill: 1.2, objective: 'Climb the crystalline ice steps.' },
-  { id: 7, name: 'Blizzard Basin', biome: 'Whiteout Tundra', chill: 1.42, objective: 'Push through the whiteout basin.' },
-  { id: 8, name: 'Wolfpack Gorge', biome: 'Obsidian Crags', chill: 1.5, objective: 'Scale the steep gorge walls.' },
-  { id: 9, name: 'Glacier Spire', biome: 'High Altitude', chill: 1.58, objective: 'Ascend the frozen spire.' },
-  { id: 10, name: 'Summit of the Aurora', biome: 'Northern Peak', chill: 1.65, objective: 'Reach the final Aurora Beacon!' },
+  { id: 1, name: 'Frostbite Trail', biome: 'Pine Foothills', chill: 1.0, objective: 'Cross the foothills to the northern beacon.', journal: 'Day 1: The radio went silent at dawn. I set out alone toward the northern beacon.' },
+  { id: 2, name: 'Frozen Creek', biome: 'Glacial Valley', chill: 1.08, objective: 'Leap across the fractured creek beds.', journal: 'Day 2: The glacier is fracturing beneath my boots. Every leap counts.' },
+  { id: 3, name: 'Whispering Pines', biome: 'Taiga Woods', chill: 1.15, objective: 'Navigate the snow-laden taiga ledges.', journal: 'Day 3: Wolves shadow the treeline. Keep the torch lit.' },
+  { id: 4, name: 'Shattered Iceberg', biome: 'Coastal Shelf', chill: 1.22, objective: 'Traverse the drifting ice shelves.', journal: 'Day 4: The sea has frozen into jagged shelves. No turning back now.' },
+  { id: 5, name: 'Howling Ridge', biome: 'Windy Pass', chill: 1.3, objective: 'Endure the biting ridge winds.', journal: 'Day 5: A massive Frost Titan guards the ridge pass.' },
+  { id: 6, name: 'Crystal Cavern', biome: 'Ice Caves', chill: 1.2, objective: 'Climb the crystalline ice steps.', journal: 'Day 6: Ancient light refracts through the cavern—someone was here before me.' },
+  { id: 7, name: 'Blizzard Basin', biome: 'Whiteout Tundra', chill: 1.42, objective: 'Push through the whiteout basin.', journal: 'Day 7: Visibility is near zero. Trust the compass and the warmth of the shelters.' },
+  { id: 8, name: 'Wolfpack Gorge', biome: 'Obsidian Crags', chill: 1.5, objective: 'Scale the steep gorge walls.', journal: 'Day 8: The gorge echoes with howls. Stay high on the ledges.' },
+  { id: 9, name: 'Glacier Spire', biome: 'High Altitude', chill: 1.58, objective: 'Ascend the frozen spire.', journal: 'Day 9: The air is thin and biting, but the Aurora is right above me.' },
+  { id: 10, name: 'Summit of the Aurora', biome: 'Northern Peak', chill: 1.65, objective: 'Reach the final Aurora Beacon!', journal: 'Day 10: The final ascent. Light the Aurora Beacon and survive!' },
 ];
 
 function buildLevel(levelNumber, groundY) {

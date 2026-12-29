@@ -423,15 +423,16 @@ class FrozenExpeditionGame {
         this.totalCrystals += this.crystalsCollected;
         if (this.levels.hasNextLevel()) {
           const nextNum = this.levels.currentLevel.id + 1;
+          const nextMeta = LEVELS[nextNum - 1];
           this.showStatusModal(
             `LEVEL ${this.levelData.id} COMPLETE`,
-            'BEACON REACHED',
-            `Advancing to Level ${nextNum}: ${LEVELS[nextNum - 1].name}...`
+            `NEXT: ${nextMeta.name.toUpperCase()}`,
+            `"${nextMeta.journal}"`
           );
           this.transitionTimer = setTimeout(() => {
             this.loadLevel(nextNum, false);
             this.state = GAME_STATE.PLAYING;
-          }, 1600);
+          }, 2200);
         } else {
           this.showStatusModal(
             'EXPEDITION COMPLETE',
