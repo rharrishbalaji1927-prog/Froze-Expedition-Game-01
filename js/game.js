@@ -46,6 +46,7 @@ class FrozenExpeditionGame {
     this.physics = new PhysicsSystem();
     this.survival = new SurvivalSystem();
     this.inventory = new InventorySystem();
+    this.weapons = new WeaponSystem();
     this.levels = new LevelManager();
     this.enemies = new EnemyManager();
     this.player = new ArcticExplorer(100, 200);
@@ -364,7 +365,14 @@ class FrozenExpeditionGame {
         }
       }
 
-      // Inventory hotkeys (1 = Food, 2 = Wood, 3 = Medkit, C = Craft Campfire)
+      // Combat controls (F = Attack, Q = Switch Weapon)
+      if (this.input.wasPressed('KeyF')) {
+        this.weapons.attack(this.player, this.enemies.enemies);
+      }
+      if (this.input.wasPressed('KeyQ')) {
+        this.weapons.switchWeapon();
+      }
+      this.weapons.update(dt, this.enemies.enemies);
       if (this.input.wasPressed('Digit1')) this.useResource(RESOURCE_TYPES.FOOD);
       if (this.input.wasPressed('Digit2')) this.useResource(RESOURCE_TYPES.WOOD);
       if (this.input.wasPressed('Digit3')) this.useResource(RESOURCE_TYPES.MEDKIT);
@@ -548,6 +556,9 @@ class FrozenExpeditionGame {
     const activeLevel = this.state !== GAME_STATE.TITLE ? this.levelData : null;
     const activeEnemies = this.state !== GAME_STATE.TITLE ? this.enemies : null;
     this.renderer.render(this.cameraX, activePlayer, activeLevel, activeEnemies);
+    if (this.state === GAME_STATE.PLAYING) {
+      this.weapons.render(this.renderer.ctx, this.cameraX, this.player);
+    }
   }
 }
 
