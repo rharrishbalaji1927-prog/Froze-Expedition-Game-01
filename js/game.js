@@ -1,11 +1,11 @@
-import { GAME_STATE } from './config.js';
+import { GAME_STATE, SURVIVAL_DEFAULTS } from './config.js';
 import { InputManager } from './input.js';
 import { ArcticRenderer } from './renderer.js';
 import { ArcticExplorer } from './entities/player.js';
 import { EnemyManager } from './entities/enemy.js';
 import { PhysicsSystem } from './systems/physics.js';
 import { SurvivalSystem } from './systems/survival.js';
-import { InventorySystem } from './systems/inventory.js';
+import { InventorySystem, RESOURCE_TYPES } from './systems/inventory.js';
 import { LevelManager, buildLevel1 } from './levels/levels.js';
 
 class FrozenExpeditionGame {
@@ -21,9 +21,21 @@ class FrozenExpeditionGame {
     this.statusRestartBtn = document.getElementById('status-restart-btn');
 
     this.hud = document.getElementById('hud');
+    this.healthPill = document.getElementById('health-pill');
+    this.hungerPill = document.getElementById('hunger-pill');
+    this.warmthPill = document.getElementById('warmth-pill');
+    this.healthFill = document.getElementById('health-fill');
+    this.hungerFill = document.getElementById('hunger-fill');
     this.warmthFill = document.getElementById('warmth-fill');
     this.staminaFill = document.getElementById('stamina-fill');
+    this.criticalWarning = document.getElementById('critical-warning');
     this.crystalCountEl = document.getElementById('crystal-count');
+    this.invFoodCount = document.getElementById('inv-food-count');
+    this.invWoodCount = document.getElementById('inv-wood-count');
+    this.invMedkitCount = document.getElementById('inv-medkit-count');
+    this.useFoodBtn = document.getElementById('use-food-btn');
+    this.useWoodBtn = document.getElementById('use-wood-btn');
+    this.useMedkitBtn = document.getElementById('use-medkit-btn');
     this.levelIndicator = document.getElementById('level-indicator');
     this.levelProgressFill = document.getElementById('level-progress-fill');
     this.statusBadge = document.getElementById('status-badge');
@@ -56,6 +68,17 @@ class FrozenExpeditionGame {
     this.resumeBtn.addEventListener('click', () => this.resumeGame());
     this.restartBtn.addEventListener('click', () => this.restartLevel());
     this.statusRestartBtn.addEventListener('click', () => this.restartLevel());
+
+    this.useFoodBtn.addEventListener('click', () => this.useResource(RESOURCE_TYPES.FOOD));
+    this.useWoodBtn.addEventListener('click', () => this.useResource(RESOURCE_TYPES.WOOD));
+    this.useMedkitBtn.addEventListener('click', () => this.useResource(RESOURCE_TYPES.MEDKIT));
+  }
+
+  useResource(type) {
+    if (this.state !== GAME_STATE.PLAYING) return;
+    if (this.inventory.useItem(type, this.survival)) {
+      this.updateHUD();
+    }
   }
 
   startExpedition() {
@@ -70,6 +93,7 @@ class FrozenExpeditionGame {
     this.levelData = buildLevel1(groundY);
     this.levels.setLevel(1);
     this.survival.reset();
+    this.inventory.clear();
     this.crystalsCollected = 0;
     this.player.reset(this.levelData.spawn.x, this.levelData.spawn.y);
     this.cameraX = 0;
@@ -148,6 +172,11 @@ class FrozenExpeditionGame {
       this.physics.moveAndCollide(this.player, this.levelData.solids, dt, this.levelData.width);
       this.player.updateState(dt);
 
+      // Inventory hotkeys (1 = Food, 2 = Wood, 3 = Medkit)
+      if (this.input.wasPressed('Digit1')) this.useResource(RESOURCE_TYPES.FOOD);
+      if (this.input.wasPressed('Digit2')) this.useResource(RESOURCE_TYPES.WOOD);
+      if (this.input.wasPressed('Digit3')) this.useResource(RESOURCE_TYPES.MEDKIT);
+
       // Collect ice crystals
       for (const c of this.levelData.crystals) {
         if (c.collected) continue;
@@ -155,6 +184,18 @@ class FrozenExpeditionGame {
         if (this.physics.checkAABB(this.player, crystalBox)) {
           c.collected = true;
           this.crystalsCollected += 1;
+        }
+      }
+
+      // Collect survival resources (food, wood, medkit)
+      if (this.levelData.resources) {
+        for (const r of this.levelData.resources) {
+          if (r.collected) continue;
+          const resBox = { x: r.x - 14, y: r.y - 14, width: 28, height: 28 };
+          if (this.physics.checkAABB(this.player, resBox)) {
+            r.collected = true;
+            this.inventory.addItem(r.type, 1);
+          }
         }
       }
 
@@ -179,6 +220,14 @@ class FrozenExpeditionGame {
       this.enemies.update(dt);
       this.survival.update(dt, this.levels.currentLevel.chill);
 
+      if (this.survival.isDead()) {
+        this.showStatusModal(
+          'EXPEDITION FAILED',
+          'GAME OVER',
+          'Your health reached zero in the freezing wilds. Restart to try again!'
+        );
+      }
+
       // Smooth horizontal camera clamped to level boundaries
       const maxCamX = Math.max(0, this.levelData.width - this.renderer.width);
       const targetCamX = Math.max(0, Math.min(maxCamX, this.player.x - this.renderer.width * 0.35));
@@ -189,8 +238,28 @@ class FrozenExpeditionGame {
   }
 
   updateHUD() {
+    this.healthFill.style.width = `${this.survival.health.toFixed(1)}%`;
+    this.hungerFill.style.width = `${this.survival.hunger.toFixed(1)}%`;
     this.warmthFill.style.width = `${this.survival.warmth.toFixed(1)}%`;
     this.staminaFill.style.width = `${this.survival.stamina.toFixed(1)}%`;
+
+    const crit = SURVIVAL_DEFAULTS.CRITICAL_THRESHOLD;
+    this.healthPill.classList.toggle('critical', this.survival.health <= crit);
+    this.hungerPill.classList.toggle('critical', this.survival.hunger <= crit);
+    this.warmthPill.classList.toggle('critical', this.survival.warmth <= crit);
+
+    const warnings = this.survival.getCriticalWarnings();
+    if (warnings.length > 0) {
+      this.criticalWarning.textContent = `⚠ ${warnings.join(' • ')}`;
+      this.criticalWarning.classList.remove('hidden');
+    } else {
+      this.criticalWarning.classList.add('hidden');
+    }
+
+    this.invFoodCount.textContent = this.inventory.getCount(RESOURCE_TYPES.FOOD);
+    this.invWoodCount.textContent = this.inventory.getCount(RESOURCE_TYPES.WOOD);
+    this.invMedkitCount.textContent = this.inventory.getCount(RESOURCE_TYPES.MEDKIT);
+
     const total = this.levelData ? this.levelData.crystals.length : 0;
     this.crystalCountEl.textContent = `${this.crystalsCollected} / ${total}`;
 

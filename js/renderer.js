@@ -131,6 +131,9 @@ export class ArcticRenderer {
     if (levelData) {
       this.drawLevelSolids(levelData.solids, cameraX);
       this.drawCrystals(levelData.crystals, cameraX, t);
+      if (levelData.resources) {
+        this.drawResources(levelData.resources, cameraX, t);
+      }
       this.drawGoalBeacon(levelData.goal, cameraX, t);
     } else {
       this.drawSnowGround(groundY);
@@ -226,6 +229,55 @@ export class ArcticRenderer {
       ctx.lineTo(-4, -2);
       ctx.closePath();
       ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  drawResources(resources, cameraX, t) {
+    const { ctx } = this;
+    for (const r of resources) {
+      if (r.collected) continue;
+      const sx = r.x - cameraX;
+      if (sx < -30 || sx > this.width + 30) continue;
+
+      const bob = Math.sin(t * 2.8 + r.x * 0.03) * 3;
+      const ry = r.y + bob;
+
+      ctx.save();
+      ctx.translate(sx, ry);
+
+      if (r.type === 'food') {
+        // Warm berry/ration pack
+        ctx.fillStyle = '#ff6b6b';
+        ctx.beginPath();
+        ctx.arc(-4, 2, 6, 0, Math.PI * 2);
+        ctx.arc(4, 2, 6, 0, Math.PI * 2);
+        ctx.arc(0, -4, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#5ef2c8';
+        ctx.fillRect(-1, -12, 3, 5);
+      } else if (r.type === 'wood') {
+        // Firewood bundle
+        ctx.fillStyle = '#8b5a2b';
+        ctx.beginPath();
+        ctx.roundRect(-11, -5, 22, 8, 3);
+        ctx.roundRect(-9, -11, 18, 7, 3);
+        ctx.fill();
+        ctx.fillStyle = '#d29b62';
+        ctx.beginPath();
+        ctx.arc(10, -1, 3, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (r.type === 'medkit') {
+        // Medical kit
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.roundRect(-11, -9, 22, 18, 4);
+        ctx.fill();
+        ctx.fillStyle = '#ff4757';
+        ctx.fillRect(-2, -6, 4, 12);
+        ctx.fillRect(-6, -2, 12, 4);
+      }
 
       ctx.restore();
     }

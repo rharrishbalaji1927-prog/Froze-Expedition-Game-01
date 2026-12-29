@@ -51,6 +51,17 @@ export function buildLevel1(groundY) {
     { x: 2840, y: groundY - 46, collected: false },
   ];
 
+  // Collectible survival resources (food, wood, medkit)
+  const resources = [
+    { x: 390, y: groundY - 26, type: 'food', collected: false },
+    { x: 840, y: groundY - 26, type: 'wood', collected: false },
+    { x: 1180, y: groundY - 190, type: 'medkit', collected: false },
+    { x: 1550, y: groundY - 26, type: 'food', collected: false },
+    { x: 1970, y: groundY - 140, type: 'wood', collected: false },
+    { x: 2450, y: groundY - 26, type: 'medkit', collected: false },
+    { x: 2710, y: groundY - 26, type: 'food', collected: false },
+  ];
+
   const goal = {
     x: 3020,
     y: groundY - 92,
@@ -65,6 +76,7 @@ export function buildLevel1(groundY) {
     spawn: { x: 100, y: groundY - 60 },
     solids,
     crystals,
+    resources,
     goal,
   };
 }

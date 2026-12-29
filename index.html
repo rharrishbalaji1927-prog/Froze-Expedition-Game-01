@@ -37,7 +37,15 @@
     <!-- Minimal HUD (visible when expedition starts) -->
     <div id="hud" class="hud hidden" aria-live="polite">
       <div class="hud-left">
-        <div class="stat-pill">
+        <div id="health-pill" class="stat-pill">
+          <span class="stat-label">HEALTH</span>
+          <div class="stat-bar"><div id="health-fill" class="stat-fill health" style="width: 100%"></div></div>
+        </div>
+        <div id="hunger-pill" class="stat-pill">
+          <span class="stat-label">HUNGER</span>
+          <div class="stat-bar"><div id="hunger-fill" class="stat-fill hunger" style="width: 100%"></div></div>
+        </div>
+        <div id="warmth-pill" class="stat-pill">
           <span class="stat-label">WARMTH</span>
           <div class="stat-bar"><div id="warmth-fill" class="stat-fill warmth" style="width: 100%"></div></div>
         </div>
@@ -51,6 +59,10 @@
         </div>
       </div>
 
+      <div id="critical-warning" class="critical-warning hidden">
+        ⚠ CRITICAL CONDITION
+      </div>
+
       <div class="hud-right">
         <div class="level-box">
           <div id="level-indicator" class="level-pill">Level 1 — Frostbite Trail</div>
@@ -60,6 +72,25 @@
         </div>
         <button id="pause-btn" class="btn-icon" type="button" title="Pause (Esc / P)" aria-label="Pause Game">
           ❚❚
+        </button>
+      </div>
+
+      <!-- Inventory HUD -->
+      <div id="inventory-hud" class="inventory-hud" aria-label="Inventory">
+        <button id="use-food-btn" class="inv-slot" type="button" title="Eat Food (Key 1)">
+          <span class="inv-key">1</span>
+          <span class="inv-name">Food</span>
+          <span id="inv-food-count" class="inv-count">0</span>
+        </button>
+        <button id="use-wood-btn" class="inv-slot" type="button" title="Burn Wood for Warmth (Key 2)">
+          <span class="inv-key">2</span>
+          <span class="inv-name">Wood</span>
+          <span id="inv-wood-count" class="inv-count">0</span>
+        </button>
+        <button id="use-medkit-btn" class="inv-slot" type="button" title="Use Medkit (Key 3)">
+          <span class="inv-key">3</span>
+          <span class="inv-name">Medkit</span>
+          <span id="inv-medkit-count" class="inv-count">0</span>
         </button>
       </div>
     </div>

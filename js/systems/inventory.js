@@ -1,5 +1,11 @@
 import { INVENTORY_DEFAULTS } from '../config.js';
 
+export const RESOURCE_TYPES = {
+  FOOD: 'food',
+  WOOD: 'wood',
+  MEDKIT: 'medkit',
+};
+
 export class InventorySystem {
   constructor(maxSlots = INVENTORY_DEFAULTS.MAX_SLOTS) {
     this.maxSlots = maxSlots;
@@ -28,5 +34,31 @@ export class InventorySystem {
 
   getCount(id) {
     return this.items.get(id) || 0;
+  }
+
+  useItem(id, survivalSystem) {
+    if (this.getCount(id) <= 0) return false;
+
+    if (id === RESOURCE_TYPES.FOOD) {
+      this.removeItem(id, 1);
+      survivalSystem.restoreHunger(35);
+      survivalSystem.restoreHealth(5);
+      return true;
+    }
+    if (id === RESOURCE_TYPES.WOOD) {
+      this.removeItem(id, 1);
+      survivalSystem.restoreWarmth(40);
+      return true;
+    }
+    if (id === RESOURCE_TYPES.MEDKIT) {
+      this.removeItem(id, 1);
+      survivalSystem.restoreHealth(45);
+      return true;
+    }
+    return false;
+  }
+
+  clear() {
+    this.items.clear();
   }
 }
