@@ -38,6 +38,9 @@ class ArcticExplorer {
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
     this.invulnTimer = 0;
+    this.dashTimer = 0;
+    this.dashCooldown = 0;
+    this.dashSpeed = 680;
   }
 
   reset(x, y) {
@@ -56,13 +59,38 @@ class ArcticExplorer {
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
     this.invulnTimer = 0;
+    this.dashTimer = 0;
+    this.dashCooldown = 0;
+    this.dashSpeed = 680;
   }
 
   triggerHurt(duration = 1.2) {
     this.invulnTimer = duration;
   }
 
-  handleInput(dt, input) {
+  handleInput(dt, input, survival = null) {
+    if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
+    if (this.dashTimer > 0) {
+      this.dashTimer = Math.max(0, this.dashTimer - dt);
+      this.vx = this.facing * this.dashSpeed;
+      this.vy = 0;
+      return;
+    }
+
+    if (
+      (input.wasPressed('ShiftLeft') || input.wasPressed('ShiftRight') || input.wasPressed('KeyK')) &&
+      this.dashCooldown <= 0 &&
+      (!survival || survival.stamina >= 25)
+    ) {
+      if (survival) survival.stamina = Math.max(0, survival.stamina - 25);
+      this.dashTimer = 0.16;
+      this.dashCooldown = 0.9;
+      this.invulnTimer = Math.max(this.invulnTimer, 0.22);
+      this.vx = this.facing * this.dashSpeed;
+      this.vy = 0;
+      return;
+    }
+
     let moveDir = 0;
     if (input.isDown('ArrowLeft') || input.isDown('KeyA')) moveDir -= 1;
     if (input.isDown('ArrowRight') || input.isDown('KeyD')) moveDir += 1;

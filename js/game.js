@@ -374,7 +374,7 @@ class FrozenExpeditionGame {
       }
 
       const activeSolids = this.levelData.solids.filter((s) => !s.collapsed);
-      this.player.handleInput(dt, this.input);
+      this.player.handleInput(dt, this.input, this.survival);
       this.physics.applyGravity(this.player, dt);
       this.physics.moveAndCollide(this.player, activeSolids, dt, this.levelData.width);
       this.player.updateState(dt);
