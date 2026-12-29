@@ -25,6 +25,7 @@ function buildLevel(levelNumber, groundY) {
   const rocks = [];
   const enemies = [];
   const checkpoints = [];
+  const shelters = [];
   const landmarks = [{ x: 200, type: 'signpost' }];
 
   let cursorX = 560;
@@ -111,9 +112,10 @@ function buildLevel(levelNumber, groundY) {
       resources.push({ x: cursorX + segWidth * 0.45, y: groundY - 26, type: resType, collected: false });
     }
 
-    // Checkpoint midway
+    // Checkpoint & Shelter midway
     if (step === 2 || step === 4) {
       checkpoints.push({ x: cursorX + 40, y: groundY, activated: false });
+      shelters.push({ x: cursorX + 120, y: groundY - 64, width: 76, height: 64, built: false, woodCost: 1 });
     }
 
     // Spawn enemies scaling with level difficulty
@@ -158,6 +160,7 @@ function buildLevel(levelNumber, groundY) {
     rocks,
     hazards,
     checkpoints,
+    shelters,
     enemies,
     goal,
   };
@@ -239,6 +242,11 @@ function buildLevel1(groundY, meta = LEVELS[0]) {
     { x: 2360, y: groundY, activated: false },
   ];
 
+  const shelters = [
+    { x: 820, y: groundY - 64, width: 76, height: 64, built: false, woodCost: 1 },
+    { x: 2480, y: groundY - 64, width: 76, height: 64, built: false, woodCost: 1 },
+  ];
+
   const goal = {
     x: 3020,
     y: groundY - 92,
@@ -260,6 +268,7 @@ function buildLevel1(groundY, meta = LEVELS[0]) {
     rocks,
     hazards,
     checkpoints,
+    shelters,
     enemies,
     goal,
   };

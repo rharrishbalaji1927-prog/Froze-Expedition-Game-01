@@ -168,6 +168,9 @@ class ArcticRenderer {
     // 6. Level geometry, landmarks, crystals, and goal (or fallback snowground on title)
     if (levelData) {
       this.drawWorldProps(groundY, cameraX, levelData.landmarks);
+      if (levelData.shelters) {
+        this.drawShelters(levelData.shelters, cameraX, t);
+      }
       this.drawLevelSolids(levelData.solids, cameraX);
       if (levelData.checkpoints) {
         this.drawCheckpoints(levelData.checkpoints, cameraX, t);
@@ -386,6 +389,52 @@ class ArcticRenderer {
         ctx.fillStyle = '#dff2ff';
         ctx.fillRect(sx, s.y, s.width, 7);
       }
+    }
+  }
+
+  drawShelters(shelters, cameraX, t) {
+    const { ctx } = this;
+    for (const s of shelters) {
+      const sx = s.x - cameraX;
+      if (sx + s.width < -60 || sx > this.width + 60) continue;
+
+      // Warm hearth glow when lit
+      if (s.built) {
+        const pulse = 0.8 + 0.2 * Math.sin(t * 6);
+        const glow = ctx.createRadialGradient(
+          sx + s.width / 2,
+          s.y + s.height - 16,
+          6,
+          sx + s.width / 2,
+          s.y + s.height - 16,
+          75 * pulse
+        );
+        glow.addColorStop(0, 'rgba(255, 165, 65, 0.45)');
+        glow.addColorStop(1, 'rgba(255, 165, 65, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(sx + s.width / 2, s.y + s.height - 16, 75 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Cabin body
+      ctx.fillStyle = '#5c4028';
+      ctx.fillRect(sx + 8, s.y + 22, s.width - 16, s.height - 22);
+
+      // Doorway
+      ctx.fillStyle = s.built ? '#ff9f43' : '#1b2b3b';
+      ctx.beginPath();
+      ctx.roundRect(sx + s.width / 2 - 10, s.y + 34, 20, s.height - 34, [8, 8, 0, 0]);
+      ctx.fill();
+
+      // Snow-covered roof
+      ctx.fillStyle = '#eef7ff';
+      ctx.beginPath();
+      ctx.moveTo(sx, s.y + 26);
+      ctx.lineTo(sx + s.width / 2, s.y);
+      ctx.lineTo(sx + s.width, s.y + 26);
+      ctx.closePath();
+      ctx.fill();
     }
   }
 

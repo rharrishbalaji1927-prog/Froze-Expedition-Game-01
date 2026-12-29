@@ -253,6 +253,25 @@ body {
   display: none;
 }
 
+.interaction-prompt {
+  position: fixed;
+  bottom: 4.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  background: var(--panel-bg);
+  border: 1px solid rgba(255, 159, 67, 0.75);
+  color: #ffe3c2;
+  font-size: 0.8rem;
+  font-weight: 700;
+  backdrop-filter: blur(6px);
+}
+
+.interaction-prompt.hidden {
+  display: none;
+}
+
 .inventory-hud {
   position: fixed;
   bottom: 1.1rem;

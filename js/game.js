@@ -19,6 +19,7 @@ class FrozenExpeditionGame {
     this.warmthFill = document.getElementById('warmth-fill');
     this.staminaFill = document.getElementById('stamina-fill');
     this.criticalWarning = document.getElementById('critical-warning');
+    this.interactionPrompt = document.getElementById('interaction-prompt');
     this.crystalCountEl = document.getElementById('crystal-count');
     this.invFoodCount = document.getElementById('inv-food-count');
     this.invWoodCount = document.getElementById('inv-wood-count');
@@ -326,6 +327,38 @@ class FrozenExpeditionGame {
         } else if (this.activeCheckpoint) {
           this.player.reset(this.activeCheckpoint.x, this.activeCheckpoint.y);
           this.player.triggerHurt(1.2);
+        }
+      }
+
+      // Interactive Shelters (warmth recovery & environmental protection)
+      this.survival.nearHeatSource = false;
+      let promptText = '';
+      if (this.levelData.shelters) {
+        for (const s of this.levelData.shelters) {
+          if (this.physics.checkAABB(this.player, s)) {
+            if (s.built) {
+              this.survival.nearHeatSource = true;
+              promptText = 'Inside Warm Shelter (+Warmth)';
+            } else if (this.inventory.getCount(RESOURCE_TYPES.WOOD) >= s.woodCost) {
+              promptText = `Press E to light shelter (${s.woodCost} Wood)`;
+              if (this.input.wasPressed('KeyE')) {
+                this.inventory.removeItem(RESOURCE_TYPES.WOOD, s.woodCost);
+                s.built = true;
+                this.survival.nearHeatSource = true;
+              }
+            } else {
+              promptText = `Need ${s.woodCost} Wood to light shelter`;
+            }
+            break;
+          }
+        }
+      }
+      if (this.interactionPrompt) {
+        if (promptText) {
+          this.interactionPrompt.textContent = promptText;
+          this.interactionPrompt.classList.remove('hidden');
+        } else {
+          this.interactionPrompt.classList.add('hidden');
         }
       }
 
