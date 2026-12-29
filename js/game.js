@@ -1,22 +1,34 @@
 import { GAME_STATE } from './config.js';
 import { InputManager } from './input.js';
 import { ArcticRenderer } from './renderer.js';
-import { FoxPlayer } from './entities/player.js';
+import { ArcticExplorer } from './entities/player.js';
 import { EnemyManager } from './entities/enemy.js';
 import { PhysicsSystem } from './systems/physics.js';
 import { SurvivalSystem } from './systems/survival.js';
 import { InventorySystem } from './systems/inventory.js';
-import { LevelManager } from './levels/levels.js';
+import { LevelManager, buildLevel1 } from './levels/levels.js';
 
 class FrozenExpeditionGame {
   constructor() {
     this.canvas = document.getElementById('game-canvas');
     this.titleScreen = document.getElementById('title-screen');
+    this.pauseScreen = document.getElementById('pause-screen');
+    this.statusScreen = document.getElementById('status-screen');
     this.startBtn = document.getElementById('start-btn');
+    this.pauseBtn = document.getElementById('pause-btn');
+    this.resumeBtn = document.getElementById('resume-btn');
+    this.restartBtn = document.getElementById('restart-btn');
+    this.statusRestartBtn = document.getElementById('status-restart-btn');
+
     this.hud = document.getElementById('hud');
     this.warmthFill = document.getElementById('warmth-fill');
     this.staminaFill = document.getElementById('stamina-fill');
+    this.crystalCountEl = document.getElementById('crystal-count');
     this.levelIndicator = document.getElementById('level-indicator');
+    this.levelProgressFill = document.getElementById('level-progress-fill');
+    this.statusBadge = document.getElementById('status-badge');
+    this.statusTitle = document.getElementById('status-title');
+    this.statusMessage = document.getElementById('status-message');
 
     this.state = GAME_STATE.TITLE;
     this.input = new InputManager();
@@ -26,8 +38,10 @@ class FrozenExpeditionGame {
     this.inventory = new InventorySystem();
     this.levels = new LevelManager();
     this.enemies = new EnemyManager();
-    this.player = new FoxPlayer(160, this.renderer.height * 0.78 - 30);
+    this.player = new ArcticExplorer(100, 200);
 
+    this.levelData = null;
+    this.crystalsCollected = 0;
     this.cameraX = 0;
     this.lastTimestamp = 0;
     this.elapsedTime = 0;
@@ -38,17 +52,61 @@ class FrozenExpeditionGame {
 
   bindUI() {
     this.startBtn.addEventListener('click', () => this.startExpedition());
+    this.pauseBtn.addEventListener('click', () => this.togglePause());
+    this.resumeBtn.addEventListener('click', () => this.resumeGame());
+    this.restartBtn.addEventListener('click', () => this.restartLevel());
+    this.statusRestartBtn.addEventListener('click', () => this.restartLevel());
   }
 
   startExpedition() {
-    this.state = GAME_STATE.PLAYING;
     this.titleScreen.classList.remove('active');
     this.hud.classList.remove('hidden');
-    this.survival.reset();
+    this.loadLevel1();
+    this.state = GAME_STATE.PLAYING;
+  }
+
+  loadLevel1() {
+    const groundY = this.renderer.height * 0.78;
+    this.levelData = buildLevel1(groundY);
     this.levels.setLevel(1);
-    this.player.x = 160;
-    this.player.y = this.renderer.height * 0.78 - this.player.height;
-    this.levelIndicator.textContent = `Level ${this.levels.currentLevel.id} — ${this.levels.currentLevel.name}`;
+    this.survival.reset();
+    this.crystalsCollected = 0;
+    this.player.reset(this.levelData.spawn.x, this.levelData.spawn.y);
+    this.cameraX = 0;
+
+    this.pauseScreen.classList.remove('active');
+    this.statusScreen.classList.remove('active');
+    this.levelIndicator.textContent = `Level ${this.levelData.id} — ${this.levelData.name}`;
+    this.updateHUD();
+  }
+
+  togglePause() {
+    if (this.state === GAME_STATE.PLAYING) {
+      this.state = GAME_STATE.PAUSED;
+      this.pauseScreen.classList.add('active');
+    } else if (this.state === GAME_STATE.PAUSED) {
+      this.resumeGame();
+    }
+  }
+
+  resumeGame() {
+    if (this.state === GAME_STATE.PAUSED) {
+      this.state = GAME_STATE.PLAYING;
+      this.pauseScreen.classList.remove('active');
+    }
+  }
+
+  restartLevel() {
+    this.loadLevel1();
+    this.state = GAME_STATE.PLAYING;
+  }
+
+  showStatusModal(badge, title, message) {
+    this.state = GAME_STATE.PAUSED;
+    this.statusBadge.textContent = badge;
+    this.statusTitle.textContent = title;
+    this.statusMessage.textContent = message;
+    this.statusScreen.classList.add('active');
   }
 
   startLoop() {
@@ -71,35 +129,81 @@ class FrozenExpeditionGame {
   update(dt) {
     this.renderer.update(dt, this.elapsedTime);
 
+    if (this.input.wasPressed('Escape') || this.input.wasPressed('KeyP')) {
+      if (this.state === GAME_STATE.PLAYING || this.state === GAME_STATE.PAUSED) {
+        if (!this.statusScreen.classList.contains('active')) {
+          this.togglePause();
+        }
+      }
+    }
+
     if (this.state === GAME_STATE.TITLE) {
-      // Gentle idle camera pan on title screen
       this.cameraX += 18 * dt;
       return;
     }
 
-    if (this.state === GAME_STATE.PLAYING) {
-      const groundY = this.renderer.height * 0.78;
+    if (this.state === GAME_STATE.PLAYING && this.levelData) {
+      this.player.handleInput(dt, this.input);
       this.physics.applyGravity(this.player, dt);
-      this.player.update(dt, this.input, groundY);
-      this.physics.integrate(this.player, dt);
-      this.player.update(dt, this.input, groundY);
+      this.physics.moveAndCollide(this.player, this.levelData.solids, dt, this.levelData.width);
+      this.player.updateState(dt);
+
+      // Collect ice crystals
+      for (const c of this.levelData.crystals) {
+        if (c.collected) continue;
+        const crystalBox = { x: c.x - 12, y: c.y - 14, width: 24, height: 28 };
+        if (this.physics.checkAABB(this.player, crystalBox)) {
+          c.collected = true;
+          this.crystalsCollected += 1;
+        }
+      }
+
+      // Check goal beacon
+      if (this.physics.checkAABB(this.player, this.levelData.goal)) {
+        this.showStatusModal(
+          'LEVEL 1 COMPLETE',
+          'BEACON REACHED',
+          `You crossed Frostbite Trail and collected ${this.crystalsCollected} / ${this.levelData.crystals.length} ice crystals!`
+        );
+      }
+
+      // Check fall into abyss
+      if (this.player.y > this.renderer.height + 120) {
+        this.showStatusModal(
+          'EXPEDITION HALTED',
+          'FELL INTO CREVASSE',
+          'Watch your footing across the icy gaps. Restart to try again!'
+        );
+      }
 
       this.enemies.update(dt);
       this.survival.update(dt, this.levels.currentLevel.chill);
 
-      // Smooth camera follow
-      const targetCamX = Math.max(0, this.player.x - this.renderer.width * 0.35);
-      this.cameraX += (targetCamX - this.cameraX) * Math.min(1, dt * 6);
+      // Smooth horizontal camera clamped to level boundaries
+      const maxCamX = Math.max(0, this.levelData.width - this.renderer.width);
+      const targetCamX = Math.max(0, Math.min(maxCamX, this.player.x - this.renderer.width * 0.35));
+      this.cameraX += (targetCamX - this.cameraX) * Math.min(1, dt * 7);
 
-      // Update HUD
-      this.warmthFill.style.width = `${this.survival.warmth.toFixed(1)}%`;
-      this.staminaFill.style.width = `${this.survival.stamina.toFixed(1)}%`;
+      this.updateHUD();
+    }
+  }
+
+  updateHUD() {
+    this.warmthFill.style.width = `${this.survival.warmth.toFixed(1)}%`;
+    this.staminaFill.style.width = `${this.survival.stamina.toFixed(1)}%`;
+    const total = this.levelData ? this.levelData.crystals.length : 0;
+    this.crystalCountEl.textContent = `${this.crystalsCollected} / ${total}`;
+
+    if (this.levelData) {
+      const pct = Math.max(0, Math.min(100, (this.player.x / this.levelData.goal.x) * 100));
+      this.levelProgressFill.style.width = `${pct.toFixed(1)}%`;
     }
   }
 
   render() {
-    const activePlayer = this.state === GAME_STATE.PLAYING ? this.player : null;
-    this.renderer.render(this.cameraX, activePlayer);
+    const activePlayer = this.state !== GAME_STATE.TITLE ? this.player : null;
+    const activeLevel = this.state !== GAME_STATE.TITLE ? this.levelData : null;
+    this.renderer.render(this.cameraX, activePlayer, activeLevel);
   }
 }
 

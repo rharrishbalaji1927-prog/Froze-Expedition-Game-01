@@ -93,7 +93,7 @@ export class ArcticRenderer {
     this.time = time;
   }
 
-  render(cameraX = 0, player = null) {
+  render(cameraX = 0, player = null, levelData = null) {
     const { ctx, width, height } = this;
     const t = this.time || 0;
 
@@ -127,8 +127,14 @@ export class ArcticRenderer {
     this.drawPineForest(groundY, cameraX * 0.45, 'back', '#0e2c3f', '#9ec9e6');
     this.drawPineForest(groundY + 8, cameraX * 0.65, 'front', '#0a2233', '#cce7fa');
 
-    // 6. Snowground & drifts
-    this.drawSnowGround(groundY);
+    // 6. Level geometry, crystals, and goal (or fallback snowground on title)
+    if (levelData) {
+      this.drawLevelSolids(levelData.solids, cameraX);
+      this.drawCrystals(levelData.crystals, cameraX, t);
+      this.drawGoalBeacon(levelData.goal, cameraX, t);
+    } else {
+      this.drawSnowGround(groundY);
+    }
 
     // 7. Player (when expedition is active)
     if (player) {
@@ -142,6 +148,109 @@ export class ArcticRenderer {
       ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+
+  drawLevelSolids(solids, cameraX) {
+    const { ctx } = this;
+    for (const s of solids) {
+      const sx = s.x - cameraX;
+      if (sx + s.width < -50 || sx > this.width + 50) continue;
+
+      if (s.type === 'ground') {
+        const grad = ctx.createLinearGradient(0, s.y, 0, s.y + s.height);
+        grad.addColorStop(0, '#eaf6ff');
+        grad.addColorStop(0.18, '#b9daf2');
+        grad.addColorStop(1, '#5882a6');
+        ctx.fillStyle = grad;
+        ctx.fillRect(sx, s.y, s.width, s.height);
+
+        // Crisp snow lip
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(sx, s.y, s.width, 6);
+      } else if (s.type === 'platform') {
+        ctx.fillStyle = '#6ea7cf';
+        ctx.beginPath();
+        ctx.roundRect(sx, s.y, s.width, s.height, 6);
+        ctx.fill();
+
+        ctx.fillStyle = '#eef8ff';
+        ctx.beginPath();
+        ctx.roundRect(sx, s.y, s.width, 8, [6, 6, 2, 2]);
+        ctx.fill();
+      } else {
+        // Ice wall
+        ctx.fillStyle = '#4e88b3';
+        ctx.beginPath();
+        ctx.roundRect(sx, s.y, s.width, s.height, 4);
+        ctx.fill();
+        ctx.fillStyle = '#dff2ff';
+        ctx.fillRect(sx, s.y, s.width, 7);
+      }
+    }
+  }
+
+  drawCrystals(crystals, cameraX, t) {
+    const { ctx } = this;
+    for (const c of crystals) {
+      if (c.collected) continue;
+      const sx = c.x - cameraX;
+      if (sx < -30 || sx > this.width + 30) continue;
+
+      const bob = Math.sin(t * 3.5 + c.x * 0.02) * 5;
+      const cy = c.y + bob;
+
+      ctx.save();
+      ctx.translate(sx, cy);
+
+      // Glow
+      ctx.fillStyle = 'rgba(94, 242, 200, 0.22)';
+      ctx.beginPath();
+      ctx.arc(0, 0, 16, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Diamond crystal
+      ctx.fillStyle = '#7be8ff';
+      ctx.beginPath();
+      ctx.moveTo(0, -13);
+      ctx.lineTo(9, 0);
+      ctx.lineTo(0, 13);
+      ctx.lineTo(-9, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#e6fbff';
+      ctx.beginPath();
+      ctx.moveTo(0, -13);
+      ctx.lineTo(4, -2);
+      ctx.lineTo(0, 4);
+      ctx.lineTo(-4, -2);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  drawGoalBeacon(goal, cameraX, t) {
+    const { ctx } = this;
+    const sx = goal.x - cameraX;
+    if (sx + goal.width < -40 || sx > this.width + 40) return;
+
+    // Beacon pole
+    ctx.fillStyle = '#d4ecff';
+    ctx.fillRect(sx + goal.width / 2 - 4, goal.y, 8, goal.height);
+
+    // Glowing lantern orb
+    const pulse = 0.7 + 0.3 * Math.sin(t * 4);
+    ctx.fillStyle = `rgba(94, 242, 200, ${(0.28 * pulse).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(sx + goal.width / 2, goal.y + 12, 24, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#5ef2c8';
+    ctx.beginPath();
+    ctx.arc(sx + goal.width / 2, goal.y + 12, 10, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   drawAurora(t) {

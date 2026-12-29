@@ -45,9 +45,47 @@
           <span class="stat-label">STAMINA</span>
           <div class="stat-bar"><div id="stamina-fill" class="stat-fill stamina" style="width: 100%"></div></div>
         </div>
+        <div class="stat-pill crystal-pill">
+          <span class="stat-label">CRYSTALS</span>
+          <span id="crystal-count" class="crystal-value">0 / 0</span>
+        </div>
       </div>
+
       <div class="hud-right">
-        <div id="level-indicator" class="level-pill">Level 1 — Frostbite Trail</div>
+        <div class="level-box">
+          <div id="level-indicator" class="level-pill">Level 1 — Frostbite Trail</div>
+          <div class="progress-track" aria-label="Level Progress">
+            <div id="level-progress-fill" class="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+        <button id="pause-btn" class="btn-icon" type="button" title="Pause (Esc / P)" aria-label="Pause Game">
+          ❚❚
+        </button>
+      </div>
+    </div>
+
+    <!-- Pause Menu Overlay -->
+    <div id="pause-screen" class="overlay" role="dialog" aria-labelledby="pause-title">
+      <div class="title-card compact-card">
+        <div class="badge">EXPEDITION PAUSED</div>
+        <h2 id="pause-title" class="modal-title">PAUSED</h2>
+        <p class="subtitle">Take shelter from the frost. Resume when ready.</p>
+        <div class="modal-actions">
+          <button id="resume-btn" class="btn-primary" type="button">Resume</button>
+          <button id="restart-btn" class="btn-secondary" type="button">Restart Level</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Complete / Fell Overlay -->
+    <div id="status-screen" class="overlay" role="dialog" aria-labelledby="status-title">
+      <div class="title-card compact-card">
+        <div id="status-badge" class="badge">EXPEDITION UPDATE</div>
+        <h2 id="status-title" class="modal-title">LEVEL COMPLETE</h2>
+        <p id="status-message" class="subtitle">You reached the northern beacon!</p>
+        <div class="modal-actions">
+          <button id="status-restart-btn" class="btn-primary" type="button">Play Again</button>
+        </div>
       </div>
     </div>
   </div>
