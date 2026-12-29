@@ -27,6 +27,9 @@ function buildLevel(levelNumber, groundY) {
   const checkpoints = [];
   const shelters = [];
   const switches = [];
+  const artifacts = [
+    { x: 1180, y: groundY - 260, name: 'Ancient Frost Relic', collected: false },
+  ];
   const landmarks = [{ x: 200, type: 'signpost' }];
 
   let cursorX = 560;
@@ -199,6 +202,7 @@ function buildLevel(levelNumber, groundY) {
     checkpoints,
     shelters,
     switches,
+    artifacts,
     enemies,
     goal,
   };
@@ -310,6 +314,7 @@ function buildLevel1(groundY, meta = LEVELS[0]) {
     checkpoints,
     shelters,
     switches,
+    artifacts,
     enemies,
     goal,
   };

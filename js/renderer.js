@@ -213,6 +213,9 @@ class ArcticRenderer {
       if (levelData.resources) {
         this.drawResources(levelData.resources, cameraX, t);
       }
+      if (levelData.artifacts) {
+        this.drawArtifacts(levelData.artifacts, cameraX, t);
+      }
       this.drawGoalBeacon(levelData.goal, cameraX, t);
     } else {
       this.drawSnowGround(groundY);
@@ -667,6 +670,40 @@ class ArcticRenderer {
         ctx.fillRect(-2, -6, 4, 12);
         ctx.fillRect(-6, -2, 12, 4);
       }
+
+      ctx.restore();
+    }
+  }
+
+  drawArtifacts(artifacts, cameraX, t) {
+    const { ctx } = this;
+    for (const a of artifacts) {
+      if (a.collected) continue;
+      const sx = a.x - cameraX;
+      if (sx < -40 || sx > this.width + 40) continue;
+
+      const bob = Math.sin(t * 3 + a.x * 0.02) * 5;
+      const ay = a.y + bob;
+      ctx.save();
+      ctx.translate(sx, ay);
+
+      ctx.fillStyle = 'rgba(241, 196, 15, 0.28)';
+      ctx.beginPath();
+      ctx.arc(0, 0, 20, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#f1c40f';
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.lineTo(5, -4);
+      ctx.lineTo(14, 0);
+      ctx.lineTo(5, 4);
+      ctx.lineTo(0, 14);
+      ctx.lineTo(-5, 4);
+      ctx.lineTo(-14, 0);
+      ctx.lineTo(-5, -4);
+      ctx.closePath();
+      ctx.fill();
 
       ctx.restore();
     }

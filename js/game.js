@@ -388,7 +388,25 @@ class FrozenExpeditionGame {
         }
       }
 
-      // Collect survival resources (food, wood, medkit)
+      // Collect rare artifacts (secret rewards + weapon upgrade)
+      if (this.levelData.artifacts) {
+        for (const a of this.levelData.artifacts) {
+          if (a.collected) continue;
+          const artBox = { x: a.x - 14, y: a.y - 14, width: 28, height: 28 };
+          if (this.physics.checkAABB(this.player, artBox)) {
+            a.collected = true;
+            this.inventory.addItem(RESOURCE_TYPES.MEDKIT, 1);
+            this.inventory.addItem(RESOURCE_TYPES.WOOD, 1);
+            this.survival.restoreHealth(20);
+            this.survival.restoreWarmth(20);
+            this.weapons.upgradeActive();
+            if (this.interactionPrompt) {
+              this.interactionPrompt.textContent = `★ Discovered ${a.name}! Weapon Upgraded!`;
+              this.interactionPrompt.classList.remove('hidden');
+            }
+          }
+        }
+      }
       if (this.levelData.resources) {
         for (const r of this.levelData.resources) {
           if (r.collected) continue;
