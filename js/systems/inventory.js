@@ -4,6 +4,24 @@ const RESOURCE_TYPES = {
   MEDKIT: 'medkit',
 };
 
+const CRAFTING_RECIPES = {
+  campfire: {
+    id: 'campfire',
+    name: 'Campfire',
+    cost: { wood: 2 },
+  },
+  warming_coat: {
+    id: 'warming_coat',
+    name: 'Warm Coat',
+    cost: { wood: 1, food: 1 },
+  },
+  medkit: {
+    id: 'medkit',
+    name: 'Medkit',
+    cost: { food: 2 },
+  },
+};
+
 class InventorySystem {
   constructor(maxSlots = INVENTORY_DEFAULTS.MAX_SLOTS) {
     this.maxSlots = maxSlots;
@@ -58,5 +76,31 @@ class InventorySystem {
 
   clear() {
     this.items.clear();
+  }
+
+  canCraft(recipeId) {
+    const recipe = CRAFTING_RECIPES[recipeId];
+    if (!recipe) return false;
+    for (const [res, amt] of Object.entries(recipe.cost)) {
+      if (this.getCount(res) < amt) return false;
+    }
+    return true;
+  }
+
+  craft(recipeId, survivalSystem) {
+    if (!this.canCraft(recipeId)) return false;
+    const recipe = CRAFTING_RECIPES[recipeId];
+    for (const [res, amt] of Object.entries(recipe.cost)) {
+      this.removeItem(res, amt);
+    }
+
+    if (recipeId === 'campfire') {
+      survivalSystem.restoreWarmth(55);
+    } else if (recipeId === 'warming_coat') {
+      survivalSystem.warmthChillFactor = 0.7;
+    } else if (recipeId === 'medkit') {
+      this.addItem(RESOURCE_TYPES.MEDKIT, 1);
+    }
+    return true;
   }
 }

@@ -317,6 +317,15 @@ body {
   color: var(--aurora-teal);
 }
 
+.craft-slot {
+  border-color: rgba(255, 159, 67, 0.45);
+}
+
+.craft-slot.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .stat-fill.stamina {
   background: linear-gradient(90deg, var(--frost-blue), var(--aurora-teal));
 }

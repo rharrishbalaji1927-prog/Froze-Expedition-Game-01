@@ -27,6 +27,9 @@ class FrozenExpeditionGame {
     this.useFoodBtn = document.getElementById('use-food-btn');
     this.useWoodBtn = document.getElementById('use-wood-btn');
     this.useMedkitBtn = document.getElementById('use-medkit-btn');
+    this.craftCampfireBtn = document.getElementById('craft-campfire-btn');
+    this.craftCoatBtn = document.getElementById('craft-coat-btn');
+    this.craftMedkitBtn = document.getElementById('craft-medkit-btn');
     this.levelIndicator = document.getElementById('level-indicator');
     this.objectiveText = document.getElementById('objective-text');
     this.levelProgressFill = document.getElementById('level-progress-fill');
@@ -67,6 +70,16 @@ class FrozenExpeditionGame {
     this.useFoodBtn.addEventListener('click', () => this.useResource(RESOURCE_TYPES.FOOD));
     this.useWoodBtn.addEventListener('click', () => this.useResource(RESOURCE_TYPES.WOOD));
     this.useMedkitBtn.addEventListener('click', () => this.useResource(RESOURCE_TYPES.MEDKIT));
+    this.craftCampfireBtn.addEventListener('click', () => this.craftItem('campfire'));
+    this.craftCoatBtn.addEventListener('click', () => this.craftItem('warming_coat'));
+    this.craftMedkitBtn.addEventListener('click', () => this.craftItem('medkit'));
+  }
+
+  craftItem(recipeId) {
+    if (this.state !== GAME_STATE.PLAYING) return;
+    if (this.inventory.craft(recipeId, this.survival)) {
+      this.updateHUD();
+    }
   }
 
   useResource(type) {
@@ -265,10 +278,11 @@ class FrozenExpeditionGame {
         }
       }
 
-      // Inventory hotkeys (1 = Food, 2 = Wood, 3 = Medkit)
+      // Inventory hotkeys (1 = Food, 2 = Wood, 3 = Medkit, C = Craft Campfire)
       if (this.input.wasPressed('Digit1')) this.useResource(RESOURCE_TYPES.FOOD);
       if (this.input.wasPressed('Digit2')) this.useResource(RESOURCE_TYPES.WOOD);
       if (this.input.wasPressed('Digit3')) this.useResource(RESOURCE_TYPES.MEDKIT);
+      if (this.input.wasPressed('KeyC')) this.craftItem('campfire');
 
       // Collect ice crystals
       for (const c of this.levelData.crystals) {
@@ -404,6 +418,10 @@ class FrozenExpeditionGame {
     this.invFoodCount.textContent = this.inventory.getCount(RESOURCE_TYPES.FOOD);
     this.invWoodCount.textContent = this.inventory.getCount(RESOURCE_TYPES.WOOD);
     this.invMedkitCount.textContent = this.inventory.getCount(RESOURCE_TYPES.MEDKIT);
+
+    this.craftCampfireBtn.classList.toggle('disabled', !this.inventory.canCraft('campfire'));
+    this.craftCoatBtn.classList.toggle('disabled', !this.inventory.canCraft('warming_coat'));
+    this.craftMedkitBtn.classList.toggle('disabled', !this.inventory.canCraft('medkit'));
 
     const total = this.levelData ? this.levelData.crystals.length : 0;
     this.crystalCountEl.textContent = `${this.crystalsCollected} / ${total}`;
