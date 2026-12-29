@@ -43,6 +43,7 @@ class FrozenExpeditionGame {
     this.player = new ArcticExplorer(100, 200);
 
     this.levelData = null;
+    this.activeCheckpoint = null;
     this.crystalsCollected = 0;
     this.totalCrystals = 0;
     this.transitionTimer = null;
@@ -74,6 +75,7 @@ class FrozenExpeditionGame {
   }
 
   startExpedition() {
+    if (document.activeElement) document.activeElement.blur();
     this.titleScreen.classList.remove('active');
     this.hud.classList.remove('hidden');
     this.totalCrystals = 0;
@@ -96,6 +98,7 @@ class FrozenExpeditionGame {
     }
 
     this.crystalsCollected = 0;
+    this.activeCheckpoint = { ...this.levelData.spawn };
     this.enemies.loadFromConfigs(this.levelData.enemies || [], levelNumber);
     this.player.reset(this.levelData.spawn.x, this.levelData.spawn.y);
     this.cameraX = 0;
@@ -116,6 +119,7 @@ class FrozenExpeditionGame {
   }
 
   resumeGame() {
+    if (document.activeElement) document.activeElement.blur();
     if (this.state === GAME_STATE.PAUSED) {
       this.state = GAME_STATE.PLAYING;
       this.pauseScreen.classList.remove('active');
@@ -123,6 +127,7 @@ class FrozenExpeditionGame {
   }
 
   restartLevel() {
+    if (document.activeElement) document.activeElement.blur();
     if (this.statusTitle.textContent === 'SUMMIT CONQUERED') {
       this.totalCrystals = 0;
       this.loadLevel(1, true);
@@ -170,14 +175,90 @@ class FrozenExpeditionGame {
 
     if (this.state === GAME_STATE.TITLE) {
       this.cameraX += 18 * dt;
+      this.player.x = this.cameraX + 160;
+      this.player.y = this.renderer.height * 0.78 - this.player.height;
+      this.player.onGround = true;
+      this.player.updateState(dt);
+      if (this.input.wasPressed('Enter')) {
+        this.startExpedition();
+      }
       return;
     }
 
     if (this.state === GAME_STATE.PLAYING && this.levelData) {
+      // Update moving platforms
+      for (const s of this.levelData.solids) {
+        if (s.type === 'moving_platform') {
+          const prevX = s.x;
+          const prevY = s.y;
+          s.x += s.vx * dt;
+          if (s.x > s.baseX + s.range) {
+            s.x = s.baseX + s.range;
+            s.vx = -Math.abs(s.vx);
+          } else if (s.x < s.baseX - s.range) {
+            s.x = s.baseX - s.range;
+            s.vx = Math.abs(s.vx);
+          }
+          s.dx = s.x - prevX;
+          s.dy = s.y - prevY;
+        }
+      }
+
       this.player.handleInput(dt, this.input);
       this.physics.applyGravity(this.player, dt);
       this.physics.moveAndCollide(this.player, this.levelData.solids, dt, this.levelData.width);
       this.player.updateState(dt);
+
+      // Update pushable/rolling rocks (Red Ball 4 style)
+      if (this.levelData.rocks) {
+        for (const rock of this.levelData.rocks) {
+          this.physics.applyGravity(rock, dt);
+          rock.vx *= 0.92;
+          this.physics.moveAndCollide(rock, this.levelData.solids, dt, this.levelData.width);
+          rock.rotation += (rock.vx * dt) / (rock.width / 2);
+
+          if (this.physics.checkAABB(this.player, rock)) {
+            const playerBottomPrev = this.player.y + this.player.height - this.player.vy * dt;
+            if (this.player.vy > 0 && playerBottomPrev <= rock.y + 10) {
+              this.player.y = rock.y - this.player.height;
+              this.player.vy = 0;
+              this.player.onGround = true;
+            } else {
+              rock.vx = this.player.vx * 0.85;
+              if (this.player.x < rock.x) {
+                this.player.x = rock.x - this.player.width;
+              } else {
+                this.player.x = rock.x + rock.width;
+              }
+            }
+          }
+        }
+      }
+
+      // Check hazards (respects invulnerability frames)
+      if (this.levelData.hazards && this.player.invulnTimer <= 0) {
+        for (const h of this.levelData.hazards) {
+          if (this.physics.checkAABB(this.player, h)) {
+            this.survival.health = Math.max(0, this.survival.health - h.damage);
+            this.player.triggerHurt(1.2);
+            this.player.vy = -280;
+            break;
+          }
+        }
+      }
+
+      // Activate checkpoints
+      if (this.levelData.checkpoints) {
+        for (const cp of this.levelData.checkpoints) {
+          if (cp.activated) continue;
+          const cpBox = { x: cp.x - 16, y: cp.y - 54, width: 32, height: 54 };
+          if (this.physics.checkAABB(this.player, cpBox)) {
+            cp.activated = true;
+            this.activeCheckpoint = { x: cp.x, y: cp.y - this.player.height - 4 };
+            this.survival.restoreWarmth(25);
+          }
+        }
+      }
 
       // Inventory hotkeys (1 = Food, 2 = Wood, 3 = Medkit)
       if (this.input.wasPressed('Digit1')) this.useResource(RESOURCE_TYPES.FOOD);
@@ -229,13 +310,19 @@ class FrozenExpeditionGame {
         }
       }
 
-      // Check fall into abyss
+      // Check fall into crevasse -> respawn at checkpoint if alive, else Game Over
       if (this.player.y > this.renderer.height + 120) {
-        this.showStatusModal(
-          'EXPEDITION HALTED',
-          'FELL INTO CREVASSE',
-          'Watch your footing across the icy gaps. Restart to try again!'
-        );
+        this.survival.health = Math.max(0, this.survival.health - 30);
+        if (this.survival.isDead()) {
+          this.showStatusModal(
+            'EXPEDITION FAILED',
+            'GAME OVER',
+            'You fell into a crevasse and lost your remaining health. Restart to try again!'
+          );
+        } else if (this.activeCheckpoint) {
+          this.player.reset(this.activeCheckpoint.x, this.activeCheckpoint.y);
+          this.player.triggerHurt(1.2);
+        }
       }
 
       this.enemies.update(dt, this.player, this.physics, this.survival);
@@ -291,13 +378,17 @@ class FrozenExpeditionGame {
   }
 
   render() {
-    const activePlayer = this.state !== GAME_STATE.TITLE ? this.player : null;
+    const activePlayer = this.player;
     const activeLevel = this.state !== GAME_STATE.TITLE ? this.levelData : null;
     const activeEnemies = this.state !== GAME_STATE.TITLE ? this.enemies : null;
     this.renderer.render(this.cameraX, activePlayer, activeLevel, activeEnemies);
   }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', () => {
+    new FrozenExpeditionGame();
+  });
+} else {
   new FrozenExpeditionGame();
-});
+}

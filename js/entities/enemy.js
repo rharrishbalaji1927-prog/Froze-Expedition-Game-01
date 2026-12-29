@@ -97,16 +97,28 @@ class Enemy {
       }
     }
 
-    // Attack on contact
-    if (this.attackCooldown <= 0 && physics.checkAABB(this, player)) {
-      survival.health = Math.max(0, survival.health - this.damage);
-      if (this.type === ENEMY_TYPES.FROST_WISP) {
-        survival.warmth = Math.max(0, survival.warmth - 10);
+    // Attack or Stomp on contact (Red Ball 4 style)
+    if (physics.checkAABB(this, player)) {
+      const playerBottomPrev = player.y + player.height - player.vy * dt;
+      if (player.vy > 0 && playerBottomPrev <= this.y + this.height * 0.6) {
+        // Stomped from above!
+        this.active = false;
+        player.vy = -460;
+        player.jumpsRemaining = player.maxJumps - 1;
+        return;
       }
-      // Knockback
-      player.vy = -260;
-      player.vx = this.facing * 240;
-      this.attackCooldown = 1.1;
+
+      if (this.attackCooldown <= 0 && player.invulnTimer <= 0) {
+        survival.health = Math.max(0, survival.health - this.damage);
+        if (this.type === ENEMY_TYPES.FROST_WISP) {
+          survival.warmth = Math.max(0, survival.warmth - 10);
+        }
+        player.triggerHurt(1.2);
+        // Knockback
+        player.vy = -260;
+        player.vx = this.facing * 240;
+        this.attackCooldown = 1.1;
+      }
     }
   }
 

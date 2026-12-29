@@ -17,17 +17,27 @@ class ArcticExplorer {
     this.onGround = false;
     this.state = PLAYER_STATE.IDLE;
 
-    // Movement tuning (acceleration & deceleration)
+    // Movement tuning (acceleration, deceleration & air control)
     this.maxSpeed = 310;
-    this.accel = 1900;
+    this.accel = 1950;
     this.decel = 2200;
-    this.airAccel = 1200;
+    this.iceAccel = 950;
+    this.iceDecel = 360;
+    this.airAccel = 1450;
+    this.airDecel = 650;
     this.jumpForce = 610;
+    this.doubleJumpForce = 540;
+
+    this.maxJumps = 2;
+    this.jumpsRemaining = 2;
+    this.onIce = false;
+    this.standingPlatform = null;
 
     this.animTime = 0;
     this.scarfTime = 0;
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
+    this.invulnTimer = 0;
   }
 
   reset(x, y) {
@@ -37,11 +47,19 @@ class ArcticExplorer {
     this.vy = 0;
     this.facing = 1;
     this.onGround = false;
+    this.onIce = false;
+    this.standingPlatform = null;
+    this.jumpsRemaining = this.maxJumps;
     this.state = PLAYER_STATE.IDLE;
     this.animTime = 0;
     this.scarfTime = 0;
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
+    this.invulnTimer = 0;
+  }
+
+  triggerHurt(duration = 1.2) {
+    this.invulnTimer = duration;
   }
 
   handleInput(dt, input) {
@@ -49,7 +67,12 @@ class ArcticExplorer {
     if (input.isDown('ArrowLeft') || input.isDown('KeyA')) moveDir -= 1;
     if (input.isDown('ArrowRight') || input.isDown('KeyD')) moveDir += 1;
 
-    const accelRate = this.onGround ? this.accel : this.airAccel;
+    const accelRate = this.onGround
+      ? (this.onIce ? this.iceAccel : this.accel)
+      : this.airAccel;
+    const decelRate = this.onGround
+      ? (this.onIce ? this.iceDecel : this.decel)
+      : this.airDecel;
 
     if (moveDir !== 0) {
       this.facing = moveDir;
@@ -58,7 +81,7 @@ class ArcticExplorer {
         this.vx = moveDir * this.maxSpeed;
       }
     } else {
-      const decelStep = this.decel * dt;
+      const decelStep = decelRate * dt;
       if (Math.abs(this.vx) <= decelStep) {
         this.vx = 0;
       } else {
@@ -66,27 +89,50 @@ class ArcticExplorer {
       }
     }
 
+    // Coyote time & jump reset on ground
     if (this.onGround) {
-      this.coyoteTimer = 0.09;
+      this.coyoteTimer = 0.11;
+      this.jumpsRemaining = this.maxJumps;
     } else {
       this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
     }
 
-    if (input.wasPressed('Space') || input.wasPressed('ArrowUp') || input.wasPressed('KeyW')) {
-      this.jumpBufferTimer = 0.1;
+    // Jump buffering
+    const jumpPressed =
+      input.wasPressed('Space') || input.wasPressed('ArrowUp') || input.wasPressed('KeyW');
+    if (jumpPressed) {
+      this.jumpBufferTimer = 0.12;
     } else {
       this.jumpBufferTimer = Math.max(0, this.jumpBufferTimer - dt);
     }
 
-    if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
-      this.vy = -this.jumpForce;
-      this.onGround = false;
-      this.coyoteTimer = 0;
-      this.jumpBufferTimer = 0;
+    // Ground/Coyote jump OR Double jump
+    if (this.jumpBufferTimer > 0) {
+      if (this.coyoteTimer > 0) {
+        this.vy = -this.jumpForce;
+        this.onGround = false;
+        this.coyoteTimer = 0;
+        this.jumpsRemaining = this.maxJumps - 1;
+        this.jumpBufferTimer = 0;
+      } else if (this.jumpsRemaining > 0) {
+        this.vy = -this.doubleJumpForce;
+        this.jumpsRemaining -= 1;
+        this.jumpBufferTimer = 0;
+      }
+    }
+
+    // Variable jump height on release
+    const jumpHeld =
+      input.isDown('Space') || input.isDown('ArrowUp') || input.isDown('KeyW');
+    if (!jumpHeld && this.vy < -180) {
+      this.vy *= 0.55;
     }
   }
 
   updateState(dt) {
+    if (this.invulnTimer > 0) {
+      this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+    }
     const speedRatio = Math.min(1, Math.abs(this.vx) / this.maxSpeed);
 
     if (!this.onGround) {
@@ -124,6 +170,9 @@ class ArcticExplorer {
     const lean = isRunning ? 0.09 * speedRatio : isJumping ? -0.07 : isFalling ? 0.09 : 0;
 
     ctx.save();
+    if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 14) % 2 === 0) {
+      ctx.globalAlpha = 0.4;
+    }
     ctx.translate(screenX + this.width / 2, screenY + this.height / 2 + bob);
     ctx.scale(this.facing, 1);
     ctx.rotate(lean);

@@ -169,6 +169,15 @@ class ArcticRenderer {
     if (levelData) {
       this.drawWorldProps(groundY, cameraX);
       this.drawLevelSolids(levelData.solids, cameraX);
+      if (levelData.checkpoints) {
+        this.drawCheckpoints(levelData.checkpoints, cameraX, t);
+      }
+      if (levelData.rocks) {
+        this.drawRocks(levelData.rocks, cameraX);
+      }
+      if (levelData.hazards) {
+        this.drawHazards(levelData.hazards, cameraX);
+      }
       this.drawCrystals(levelData.crystals, cameraX, t);
       if (levelData.resources) {
         this.drawResources(levelData.resources, cameraX, t);
@@ -357,13 +366,13 @@ class ArcticRenderer {
         ctx.lineTo(sx + s.width - 6, s.y + 20);
         ctx.lineTo(sx + s.width, s.y + 7);
         ctx.fill();
-      } else if (s.type === 'platform') {
-        ctx.fillStyle = '#5c96bf';
+      } else if (s.type === 'platform' || s.type === 'moving_platform') {
+        ctx.fillStyle = s.surface === 'ice' ? '#7be8ff' : '#5c96bf';
         ctx.beginPath();
         ctx.roundRect(sx, s.y, s.width, s.height, 6);
         ctx.fill();
 
-        ctx.fillStyle = '#eef8ff';
+        ctx.fillStyle = s.surface === 'ice' ? '#e6fbff' : '#eef8ff';
         ctx.beginPath();
         ctx.roundRect(sx, s.y, s.width, 8, [6, 6, 2, 2]);
         ctx.fill();
@@ -375,6 +384,90 @@ class ArcticRenderer {
         ctx.fill();
         ctx.fillStyle = '#dff2ff';
         ctx.fillRect(sx, s.y, s.width, 7);
+      }
+    }
+  }
+
+  drawCheckpoints(checkpoints, cameraX, t) {
+    const { ctx } = this;
+    for (const cp of checkpoints) {
+      const sx = cp.x - cameraX;
+      if (sx < -40 || sx > this.width + 40) continue;
+
+      // Pole
+      ctx.fillStyle = '#c8e4f8';
+      ctx.fillRect(sx - 2, cp.y - 54, 4, 54);
+
+      // Flag / Lantern
+      if (cp.activated) {
+        const pulse = 0.75 + 0.25 * Math.sin(t * 5);
+        ctx.fillStyle = `rgba(255, 159, 67, ${(0.35 * pulse).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(sx, cp.y - 44, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ff9f43';
+      } else {
+        ctx.fillStyle = '#5c7a94';
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(sx + 2, cp.y - 52);
+      ctx.lineTo(sx + 22, cp.y - 44);
+      ctx.lineTo(sx + 2, cp.y - 36);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  drawRocks(rocks, cameraX) {
+    const { ctx } = this;
+    for (const r of rocks) {
+      const sx = r.x - cameraX;
+      if (sx + r.width < -40 || sx > this.width + 40) continue;
+
+      const radius = r.width / 2;
+      ctx.save();
+      ctx.translate(sx + radius, r.y + radius);
+      ctx.rotate(r.rotation || 0);
+
+      // Boulder body
+      ctx.fillStyle = '#4a657d';
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rock facets
+      ctx.fillStyle = '#364d61';
+      ctx.beginPath();
+      ctx.arc(-radius * 0.25, radius * 0.2, radius * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Snow highlight
+      ctx.fillStyle = '#dceefb';
+      ctx.beginPath();
+      ctx.arc(-radius * 0.2, -radius * 0.35, radius * 0.45, Math.PI, Math.PI * 1.85);
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  drawHazards(hazards, cameraX) {
+    const { ctx } = this;
+    for (const h of hazards) {
+      const sx = h.x - cameraX;
+      if (sx + h.width < -40 || sx > this.width + 40) continue;
+
+      ctx.fillStyle = '#9cf0ff';
+      const spikeCount = Math.max(2, Math.floor(h.width / 11));
+      const step = h.width / spikeCount;
+      for (let i = 0; i < spikeCount; i++) {
+        ctx.beginPath();
+        ctx.moveTo(sx + i * step, h.y + h.height);
+        ctx.lineTo(sx + i * step + step * 0.5, h.y);
+        ctx.lineTo(sx + (i + 1) * step, h.y + h.height);
+        ctx.closePath();
+        ctx.fill();
       }
     }
   }

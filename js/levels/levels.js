@@ -23,6 +23,7 @@ function buildLevel(levelNumber, groundY) {
   const crystals = [];
   const resources = [];
   const enemies = [];
+  const checkpoints = [];
 
   let cursorX = 520;
   let step = 0;
@@ -67,6 +68,11 @@ function buildLevel(levelNumber, groundY) {
       resources.push({ x: cursorX + segWidth * 0.45, y: groundY - 26, type: resType, collected: false });
     }
 
+    // Checkpoint midway
+    if (step === 2 || step === 4) {
+      checkpoints.push({ x: cursorX + 40, y: groundY, activated: false });
+    }
+
     // Spawn enemies scaling with level difficulty
     if (step % 2 === 0 || difficulty >= 5) {
       const enemyTypes = ['arctic_wolf', 'polar_bear', 'frost_wisp'];
@@ -88,6 +94,11 @@ function buildLevel(levelNumber, groundY) {
   solids.push({ x: cursorX, y: groundY, width: levelWidth - cursorX, height: 260, type: 'ground' });
   crystals.push({ x: levelWidth - 260, y: groundY - 46, collected: false });
 
+  const checkpoints = [
+    { x: 1500, y: groundY, activated: false },
+    { x: 2360, y: groundY, activated: false },
+  ];
+
   const goal = {
     x: levelWidth - 140,
     y: groundY - 92,
@@ -106,6 +117,9 @@ function buildLevel(levelNumber, groundY) {
     solids,
     crystals,
     resources,
+    rocks,
+    hazards,
+    checkpoints,
     enemies,
     goal,
   };
@@ -121,10 +135,40 @@ function buildLevel1(groundY, meta = LEVELS[0]) {
     { x: 1120, y: groundY - 165, width: 160, height: 24, type: 'platform' },
     { x: 1460, y: groundY, width: 680, height: 260, type: 'ground' },
     { x: 1740, y: groundY - 75, width: 54, height: 75, type: 'wall' },
-    { x: 1920, y: groundY - 115, width: 140, height: 24, type: 'platform' },
-    { x: 2175, y: groundY - 70, width: 110, height: 24, type: 'platform' },
-    { x: 2320, y: groundY, width: 880, height: 260, type: 'ground' },
+    { x: 1920, y: groundY - 115, width: 140, height: 24, type: 'platform', surface: 'ice' },
+    // Gap 3: 2140 -> 2320 (180px) with moving ice platform
+    {
+      x: 2175,
+      y: groundY - 75,
+      baseX: 2175,
+      baseY: groundY - 75,
+      width: 110,
+      height: 24,
+      type: 'moving_platform',
+      surface: 'ice',
+      vx: 65,
+      vy: 0,
+      range: 65,
+      dx: 0,
+      dy: 0,
+    },
+    { x: 2320, y: groundY, width: 880, height: 260, type: 'ground', surface: 'ice' },
     { x: 2560, y: groundY - 105, width: 160, height: 24, type: 'platform' },
+  ];
+
+  const rocks = [
+    { x: 480, y: groundY - 40, width: 40, height: 40, vx: 0, vy: 0, rotation: 0, onGround: false },
+    { x: 1620, y: groundY - 40, width: 40, height: 40, vx: 0, vy: 0, rotation: 0, onGround: false },
+  ];
+
+  const hazards = [
+    { x: 1650, y: groundY - 18, width: 44, height: 18, type: 'ice_spikes', damage: 15 },
+  ];
+
+  const enemies = [
+    { type: 'arctic_wolf', x: 960, y: groundY - 30, patrolRange: 130 },
+    { type: 'frost_wisp', x: 1840, y: groundY - 85, patrolRange: 140 },
+    { type: 'polar_bear', x: 2620, y: groundY - 42, patrolRange: 150 },
   ];
 
   const crystals = [
@@ -152,6 +196,11 @@ function buildLevel1(groundY, meta = LEVELS[0]) {
     { x: 2710, y: groundY - 26, type: 'food', collected: false },
   ];
 
+  const checkpoints = [
+    { x: 1500, y: groundY, activated: false },
+    { x: 2360, y: groundY, activated: false },
+  ];
+
   const goal = {
     x: 3020,
     y: groundY - 92,
@@ -170,6 +219,9 @@ function buildLevel1(groundY, meta = LEVELS[0]) {
     solids,
     crystals,
     resources,
+    rocks,
+    hazards,
+    checkpoints,
     enemies,
     goal,
   };
