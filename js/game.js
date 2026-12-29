@@ -5,6 +5,7 @@ class FrozenExpeditionGame {
     this.pauseScreen = document.getElementById('pause-screen');
     this.statusScreen = document.getElementById('status-screen');
     this.startBtn = document.getElementById('start-btn');
+    this.continueBtn = document.getElementById('continue-btn');
     this.pauseBtn = document.getElementById('pause-btn');
     this.resumeBtn = document.getElementById('resume-btn');
     this.restartBtn = document.getElementById('restart-btn');
@@ -64,11 +65,60 @@ class FrozenExpeditionGame {
     this.elapsedTime = 0;
 
     this.bindUI();
+    this.refreshContinueButton();
     this.startLoop();
   }
 
+  refreshContinueButton() {
+    if (!this.continueBtn) return;
+    const saved = this.loadSaveData();
+    this.continueBtn.classList.toggle('hidden', !saved);
+  }
+
+  saveProgress() {
+    try {
+      const data = {
+        level: this.levels.currentLevel.id,
+        totalCrystals: this.totalCrystals,
+        inventory: Object.fromEntries(this.inventory.items),
+        weaponLevels: this.weapons.levels,
+      };
+      localStorage.setItem('frozen_expedition_save_v1', JSON.stringify(data));
+    } catch (_) {
+      // Ignore storage errors on restricted file:// contexts
+    }
+  }
+
+  loadSaveData() {
+    try {
+      const raw = localStorage.getItem('frozen_expedition_save_v1');
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  clearSave() {
+    try {
+      localStorage.removeItem('frozen_expedition_save_v1');
+    } catch (_) {}
+    this.refreshContinueButton();
+  }
+
   bindUI() {
-    this.startBtn.addEventListener('click', () => this.startExpedition());
+    this.startBtn.addEventListener('click', () => {
+      this.clearSave();
+      this.startExpedition(1);
+    });
+    if (this.continueBtn) {
+      this.continueBtn.addEventListener('click', () => {
+        const saved = this.loadSaveData();
+        if (saved) {
+          this.totalCrystals = saved.totalCrystals || 0;
+          this.startExpedition(saved.level || 1, saved);
+        }
+      });
+    }
     this.pauseBtn.addEventListener('click', () => this.togglePause());
     this.resumeBtn.addEventListener('click', () => this.resumeGame());
     this.restartBtn.addEventListener('click', () => this.restartLevel());
@@ -108,13 +158,22 @@ class FrozenExpeditionGame {
     }
   }
 
-  startExpedition() {
+  startExpedition(levelNumber = 1, savedData = null) {
     if (document.activeElement) document.activeElement.blur();
     this.audio.init();
     this.titleScreen.classList.remove('active');
     this.hud.classList.remove('hidden');
-    this.totalCrystals = 0;
-    this.loadLevel(1, true);
+    if (!savedData) this.totalCrystals = 0;
+    this.loadLevel(levelNumber, !savedData);
+    if (savedData && savedData.inventory) {
+      for (const [k, v] of Object.entries(savedData.inventory)) {
+        this.inventory.addItem(k, v);
+      }
+    }
+    if (savedData && savedData.weaponLevels) {
+      this.weapons.levels = { ...this.weapons.levels, ...savedData.weaponLevels };
+    }
+    this.updateHUD();
     this.state = GAME_STATE.PLAYING;
   }
 
@@ -448,6 +507,7 @@ class FrozenExpeditionGame {
           );
           this.transitionTimer = setTimeout(() => {
             this.loadLevel(nextNum, false);
+            this.saveProgress();
             this.state = GAME_STATE.PLAYING;
           }, 2200);
         } else {

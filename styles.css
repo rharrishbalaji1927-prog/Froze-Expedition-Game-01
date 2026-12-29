@@ -108,7 +108,13 @@ body {
 
 .title-actions {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.hidden {
+  display: none !important;
 }
 
 .btn-primary {
