@@ -13,6 +13,10 @@ class ArcticRenderer {
     this.midMountains = [];
     this.trees = [];
     this.worldProps = [];
+    this.weatherIntensity = 0.2;
+    this.targetWeatherIntensity = 0.2;
+    this.fogDensity = 0.15;
+    this.targetFogDensity = 0.15;
 
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -103,11 +107,32 @@ class ArcticRenderer {
     return points;
   }
 
+  setWeather(weatherType) {
+    if (weatherType === 'blizzard') {
+      this.targetWeatherIntensity = 1.0;
+      this.targetFogDensity = 0.42;
+    } else if (weatherType === 'windy') {
+      this.targetWeatherIntensity = 0.65;
+      this.targetFogDensity = 0.22;
+    } else if (weatherType === 'fog') {
+      this.targetWeatherIntensity = 0.35;
+      this.targetFogDensity = 0.55;
+    } else {
+      this.targetWeatherIntensity = 0.2;
+      this.targetFogDensity = 0.15;
+    }
+  }
+
   update(dt, time) {
+    // Smooth weather transitions
+    this.weatherIntensity += (this.targetWeatherIntensity - this.weatherIntensity) * Math.min(1, dt * 0.8);
+    this.fogDensity += (this.targetFogDensity - this.fogDensity) * Math.min(1, dt * 0.8);
+
+    const windBoost = 1 + this.weatherIntensity * 1.6;
     for (const flake of this.snowflakes) {
       flake.swayPhase += dt * 1.8;
-      flake.x += (flake.vx + Math.sin(flake.swayPhase) * 14) * dt;
-      flake.y += flake.vy * dt;
+      flake.x += (flake.vx * windBoost + Math.sin(flake.swayPhase) * 14) * dt;
+      flake.y += flake.vy * (0.8 + this.weatherIntensity * 0.6) * dt;
 
       if (flake.y > this.height + 6) {
         flake.y = -6;
@@ -207,7 +232,11 @@ class ArcticRenderer {
       ctx.fill();
     }
 
-    // 9. Subtle edge vignette lighting
+    // 9. Weather fog & subtle edge vignette lighting
+    if (this.fogDensity > 0.18) {
+      ctx.fillStyle = `rgba(195, 225, 248, ${(this.fogDensity * 0.45).toFixed(2)})`;
+      ctx.fillRect(0, 0, width, height);
+    }
     this.drawVignette();
   }
 

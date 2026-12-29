@@ -52,6 +52,8 @@ class FrozenExpeditionGame {
     this.crystalsCollected = 0;
     this.totalCrystals = 0;
     this.transitionTimer = null;
+    this.weatherType = 'clear';
+    this.weatherTimer = 18;
     this.cameraX = 0;
     this.lastTimestamp = 0;
     this.elapsedTime = 0;
@@ -376,8 +378,22 @@ class FrozenExpeditionGame {
         }
       }
 
+      // Dynamic weather cycle & warmth connection
+      this.weatherTimer -= dt;
+      if (this.weatherTimer <= 0) {
+        const types = ['clear', 'windy', 'fog', 'blizzard'];
+        const nextIdx = (types.indexOf(this.weatherType) + 1) % types.length;
+        this.weatherType = types[nextIdx];
+        this.renderer.setWeather(this.weatherType);
+        this.weatherTimer = 16 + Math.random() * 8;
+      }
+
+      const weatherChill =
+        this.weatherType === 'blizzard' ? 1.55 : this.weatherType === 'windy' ? 1.25 : 1.0;
+      const coatFactor = this.survival.warmthChillFactor || 1.0;
+
       this.enemies.update(dt, this.player, this.physics, this.survival);
-      this.survival.update(dt, this.levels.currentLevel.chill);
+      this.survival.update(dt, this.levels.currentLevel.chill * weatherChill * coatFactor);
 
       if (this.survival.isDead()) {
         this.showStatusModal(
