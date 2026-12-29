@@ -23,6 +23,7 @@ function buildLevel(levelNumber, groundY) {
   const crystals = [];
   const resources = [];
   const rocks = [];
+  const hazards = [];
   const enemies = [];
   const checkpoints = [];
   const shelters = [];
@@ -289,6 +290,12 @@ function buildLevel1(groundY, meta = LEVELS[0]) {
   const shelters = [
     { x: 820, y: groundY - 64, width: 76, height: 64, built: false, woodCost: 1 },
     { x: 2480, y: groundY - 64, width: 76, height: 64, built: false, woodCost: 1 },
+  ];
+
+  const switches = [];
+
+  const artifacts = [
+    { x: 1180, y: groundY - 260, name: 'Ancient Frost Relic', collected: false },
   ];
 
   const goal = {
