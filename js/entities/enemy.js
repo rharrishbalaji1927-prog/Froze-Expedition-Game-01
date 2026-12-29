@@ -2,6 +2,7 @@ const ENEMY_TYPES = {
   ARCTIC_WOLF: 'arctic_wolf',
   POLAR_BEAR: 'polar_bear',
   FROST_WISP: 'frost_wisp',
+  FROST_TITAN: 'frost_titan',
 };
 
 class Enemy {
@@ -26,7 +27,18 @@ class Enemy {
 
     const scale = 1 + (difficulty - 1) * 0.08;
 
-    if (type === ENEMY_TYPES.POLAR_BEAR) {
+    if (type === ENEMY_TYPES.FROST_TITAN) {
+      this.isBoss = true;
+      this.name = difficulty >= 10 ? 'Aurora Guardian' : 'Frost Titan';
+      this.maxHp = difficulty >= 10 ? 6 : 4;
+      this.hp = this.maxHp;
+      this.width = 76;
+      this.height = 64;
+      this.patrolSpeed = 55 * scale;
+      this.chaseSpeed = 125 * scale;
+      this.detectRange = 420;
+      this.damage = 22;
+    } else if (type === ENEMY_TYPES.POLAR_BEAR) {
       this.width = 58;
       this.height = 42;
       this.patrolSpeed = 48 * scale;
@@ -102,7 +114,16 @@ class Enemy {
       const playerBottomPrev = player.y + player.height - player.vy * dt;
       if (player.vy > 0 && playerBottomPrev <= this.y + this.height * 0.6) {
         // Stomped from above!
-        this.active = false;
+        if (this.isBoss) {
+          this.hp = Math.max(0, this.hp - 1);
+          if (this.hp <= 0) {
+            this.active = false;
+          } else if (this.hp <= Math.ceil(this.maxHp / 2)) {
+            this.chaseSpeed *= 1.25;
+          }
+        } else {
+          this.active = false;
+        }
         player.vy = -460;
         player.jumpsRemaining = player.maxJumps - 1;
         return;
@@ -131,7 +152,25 @@ class Enemy {
     ctx.translate(sx + this.width / 2, this.y + this.height / 2);
     ctx.scale(this.facing, 1);
 
-    if (this.type === ENEMY_TYPES.POLAR_BEAR) {
+    if (this.type === ENEMY_TYPES.FROST_TITAN) {
+      ctx.fillStyle = this.hp <= Math.ceil(this.maxHp / 2) ? '#ff6b6b' : '#5899c4';
+      ctx.beginPath();
+      ctx.roundRect(-34, -26, 68, 52, 12);
+      ctx.fill();
+      ctx.fillStyle = '#e6f5ff';
+      ctx.beginPath();
+      ctx.moveTo(-24, -26);
+      ctx.lineTo(-16, -40);
+      ctx.lineTo(-8, -26);
+      ctx.moveTo(8, -26);
+      ctx.lineTo(16, -40);
+      ctx.lineTo(24, -26);
+      ctx.fill();
+      ctx.fillStyle = '#ff4757';
+      ctx.beginPath();
+      ctx.arc(18, -10, 4, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (this.type === ENEMY_TYPES.POLAR_BEAR) {
       ctx.fillStyle = '#eef6ff';
       ctx.beginPath();
       ctx.roundRect(-24, -14, 44, 28, 10);

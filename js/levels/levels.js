@@ -162,10 +162,19 @@ function buildLevel(levelNumber, groundY) {
     cursorX += segWidth;
   }
 
-  // Final stretch
+  // Final stretch (with Boss Arena on Levels 5 and 10)
   cursorX += 140;
   solids.push({ x: cursorX, y: groundY, width: levelWidth - cursorX, height: 260, type: 'ground' });
   crystals.push({ x: levelWidth - 260, y: groundY - 46, collected: false });
+
+  if (difficulty === 5 || difficulty === 10) {
+    enemies.push({
+      type: 'frost_titan',
+      x: levelWidth - 420,
+      y: groundY - 64,
+      patrolRange: 220,
+    });
+  }
 
   const goal = {
     x: levelWidth - 140,

@@ -253,6 +253,32 @@ body {
   display: none;
 }
 
+.boss-hud {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 260px;
+  padding: 0.5rem 1rem;
+  border-radius: 12px;
+  background: var(--panel-bg);
+  border: 1px solid rgba(255, 71, 87, 0.55);
+  text-align: center;
+}
+
+.boss-hud.hidden {
+  display: none;
+}
+
+.boss-name {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #ffb8bf;
+  margin-bottom: 0.35rem;
+}
+
 .interaction-prompt {
   position: fixed;
   bottom: 4.5rem;

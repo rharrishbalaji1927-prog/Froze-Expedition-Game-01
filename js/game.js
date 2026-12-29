@@ -19,6 +19,9 @@ class FrozenExpeditionGame {
     this.warmthFill = document.getElementById('warmth-fill');
     this.staminaFill = document.getElementById('stamina-fill');
     this.criticalWarning = document.getElementById('critical-warning');
+    this.bossHud = document.getElementById('boss-hud');
+    this.bossNameEl = document.getElementById('boss-name');
+    this.bossHpFill = document.getElementById('boss-hp-fill');
     this.interactionPrompt = document.getElementById('interaction-prompt');
     this.crystalCountEl = document.getElementById('crystal-count');
     this.invFoodCount = document.getElementById('inv-food-count');
@@ -526,6 +529,17 @@ class FrozenExpeditionGame {
     if (this.levelData) {
       const pct = Math.max(0, Math.min(100, (this.player.x / this.levelData.goal.x) * 100));
       this.levelProgressFill.style.width = `${pct.toFixed(1)}%`;
+    }
+
+    const activeBoss = this.enemies.enemies.find((e) => e.isBoss && e.active);
+    if (this.bossHud) {
+      if (activeBoss) {
+        this.bossNameEl.textContent = activeBoss.name.toUpperCase();
+        this.bossHpFill.style.width = `${((activeBoss.hp / activeBoss.maxHp) * 100).toFixed(1)}%`;
+        this.bossHud.classList.remove('hidden');
+      } else {
+        this.bossHud.classList.add('hidden');
+      }
     }
   }
 
